@@ -37,10 +37,13 @@ adopted in `smoke-install.yml`.
 
 ## Known gaps
 
-- The Client panel has not been observed rendering in a browser. Its tab-type
-  and slot registrations are asserted against the installed `0.2.2-rc.5`
-  types; a browser check needs the Web app's token URL (see U4 in
-  `docs/unverified.md`).
+- The Client was verified in Firefox against the live test host (timeline View
+  with per-row rewind, header action, branch dialog up to the confirm button,
+  sidebar panel); see `docs/spikes/w0-2026-12-03.md` "Browser pass". **Not
+  yet exercised:** clicking 「创建分支」 end to end (creates a child session and
+  calls the model for a summary), the summarizer against a real model, and the
+  four model tools through an actual model turn.
+- Not verified in a browser other than Firefox, nor in the Desktop carrier.
 
 ## Adopting a new DSH release
 
