@@ -24,6 +24,8 @@ Thumbs.db
 # DSH home used by smoke-install scripts when run locally
 .dsh-home/
 .smoke-home/
+# Local test host (`DSH_HOME` for the web profile a developer tests against)
+.test-host/
 .smoke-pack/
 .smoke-pack-*.json
 .smoke-pack-dump.yml

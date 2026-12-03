@@ -12,6 +12,9 @@
     "**/coverage/**",
     "**/*.svg",
     "pnpm-lock.yaml",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    ".test-host/**",
+    ".smoke-home/**",
+    ".smoke-pack/**"
   ]
 }

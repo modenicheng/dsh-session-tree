@@ -168,11 +168,17 @@ export class SessionTreeService extends Service {
    * stored session headers carry, then keep following the Host. A stored edge
    * always wins over a bare header, so hydrate runs before adoption. Every
    * listener is registered inside `ctx.effect` so unload tears it down.
+   *
+   * Cordis runs `[Service.init]` after construction and awaits it; there is
+   * no `start()` hook (the first release named this method `start`, so it
+   * never ran and the store stayed closed until M2 caught it).
    */
-  async start(): Promise<void> {
+  protected async [Service.init](): Promise<void> {
     if (this.ctx.get('storageDomain') !== undefined) {
       this.store = await SessionTreeStore.open(this.ctx)
       this.hydrate(this.store.edges(), this.store.labels())
+      const store = this.store
+      this.ctx.effect(() => () => void store.close())
     }
     const persistence = this.ctx.get('sessionPersistence')
     if (persistence !== undefined) {
@@ -209,13 +215,6 @@ export class SessionTreeService extends Service {
         for (const dispose of disposers) dispose()
       }
     })
-  }
-
-  /** Deactivation: release the domain. Listeners die with the owning fiber. */
-  async stop(): Promise<void> {
-    const store = this.store
-    this.store = undefined
-    await store?.close()
   }
 
   /**

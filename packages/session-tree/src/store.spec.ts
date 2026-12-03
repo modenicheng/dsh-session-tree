@@ -10,6 +10,7 @@ import {
 import { SessionId } from '@deepseek-ai/dsh-session'
 
 import { createTestContext } from '../../../test/context.ts'
+import { Service } from '@deepseek-ai/cordis'
 import { SessionTreeService, type StoredEdge } from './index.ts'
 import {
   SESSION_TREE_DOMAIN,
@@ -139,7 +140,7 @@ function harness(
   return h
 }
 
-/** Build the service over a harness and activate it. */
+/** Build the service over a harness and activate it the way Cordis does. */
 async function started(
   options: {
     storage?: boolean
@@ -149,7 +150,9 @@ async function started(
 ): Promise<{ tree: SessionTreeService } & Harness> {
   const h = harness(options)
   const tree = new SessionTreeService(h.ctx, { lineageCarrier: 'header' })
-  await tree.start()
+  // Cordis runs `[Service.init]` after construction; a `start()` method would
+  // never be called, which is exactly the defect this test guards against.
+  await tree[Service.init]()
   return { tree, ...h }
 }
 
@@ -268,10 +271,10 @@ describe('start()', () => {
     expect(warnings).toEqual([])
   })
 
-  it('closes the domain on stop', async () => {
-    const { tree, closes } = await started()
+  it('closes the domain when the owning context is disposed', async () => {
+    const { ctx, closes } = await started()
     expect(closes).toEqual([])
-    await tree.stop()
+    await ctx.fiber.dispose()
     expect(closes.length).toBe(1)
   })
 })

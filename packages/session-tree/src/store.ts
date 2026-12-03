@@ -91,9 +91,20 @@ export class SessionTreeStore {
     this.labelTable = domain.table('labels')
   }
 
-  /** Open the domain over the routed backend. Fails loud on medium errors. */
+  /**
+   * Open the domain over the routed backend. Fails loud on medium errors.
+   *
+   * The facility is read with `ctx.get`, not `ctx.storageDomain`: a direct
+   * property access on a Context throws `cannot get property "storageDomain"
+   * without inject` unless the plugin declared it, and this package treats the
+   * domain as optional (the registry works in memory without it).
+   */
   static async open(ctx: Context): Promise<SessionTreeStore> {
-    return new SessionTreeStore(await ctx.storageDomain.open(SESSION_TREE_DOMAIN))
+    const facility = ctx.get('storageDomain')
+    if (facility === undefined) {
+      throw new Error('session-tree: the storageDomain service is not available in this profile')
+    }
+    return new SessionTreeStore(await facility.open(SESSION_TREE_DOMAIN))
   }
 
   /** Insert or overwrite one edge, keyed by child session. */

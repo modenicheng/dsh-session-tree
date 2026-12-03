@@ -67,6 +67,16 @@ try {
   // The plugin's own services.
   const tree = ctx.get('sessionTree')
   check('ctx.sessionTree is live', tree !== undefined, tree?.constructor?.name)
+  // A live service is not an activated one: Cordis runs `[Service.init]` after
+  // construction, and the first release named that method `start`, so the store
+  // never opened. Assert the effect of init, not the method name.
+  check(
+    'sessionTree ran its init (storage domain hydrated)',
+    typeof tree?.edgeRecords === 'function' &&
+      tree.edgeRecords !== undefined &&
+      tree.store !== undefined,
+    tree?.store === undefined ? 'store is undefined' : 'store open',
+  )
   const fork = ctx.get('sessionTreeFork')
   check('ctx.sessionTreeFork is live', fork !== undefined, fork?.constructor?.name)
   const summary = ctx.get('branchSummary')
