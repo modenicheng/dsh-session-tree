@@ -23,3 +23,12 @@ Thumbs.db
 
 # DSH home used by smoke-install scripts when run locally
 .dsh-home/
+.smoke-home/
+.smoke-pack/
+.smoke-pack-*.json
+.smoke-pack-dump.yml
+.smoke-layout.json
+.smoke-web.log*
+.smoke-port.txt
+.smoke-boot.cmd
+.vitest/

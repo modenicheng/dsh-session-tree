@@ -57,6 +57,22 @@ const failures = []
 const fail = (message) => failures.push(message)
 const step = (message) => console.log(`\n== ${message}`)
 
+// Run pnpm through its JavaScript entry when the caller exposes it (`pnpm run`
+// sets `npm_execpath`), else through the shim with a shell on Windows:
+// execFileSync refuses to spawn a `.cmd` without one, and naming `pnpm.cmd`
+// directly fails with EINVAL. The arguments here are repository paths this
+// script built itself, so the shell adds no injection surface.
+const PNPM_SHELL = process.platform === 'win32'
+function pnpm(argv, options) {
+  const entry = process.env.npm_execpath
+  if (entry && existsSync(entry)) return run(process.execPath, [entry, ...argv], options)
+  return run(
+    PNPM_SHELL ? 'pnpm.cmd' : 'pnpm',
+    argv,
+    PNPM_SHELL ? { ...options, shell: true } : options,
+  )
+}
+
 function run(command, argv, options = {}) {
   return execFileSync(command, argv, {
     encoding: 'utf8',
@@ -97,15 +113,18 @@ step(`mode=${mode} dsh=${dshEntry} home=${dshHome} profile=${profile}`)
 rmSync(join(dshHome, 'profiles', profile), { recursive: true, force: true })
 
 step('initialize an isolated profile from the shipped web template')
+// Keep the initialized profile: `dsh plugin add` on a missing profile name
+// creates a bare `[dsh-base]` one, which has no Workspace registry, no Web
+// client, and no Session controller — nothing a UI bundle can be verified
+// against. The web template is what a user's `dsh web` profile is made of.
 dsh(['--profile', profile, '--from-default-profile', 'web', '--dump-config'])
-rmSync(join(dshHome, 'profiles', profile), { recursive: true, force: true })
 
 let installSpec
 let installedRoots
 
 if (mode === 'links') {
-  // A fresh profile appears on first `dsh plugin` use; the base template is
-  // enough because the bundle rows only inject Host plugins.
+  // The profile above is the shipped web template; the bundle rows only
+  // inject Host plugins on top of it.
   installSpec = bundleManifest.dir
   installedRoots = packageDirs
 } else {
@@ -115,13 +134,13 @@ if (mode === 'links') {
   step('pack every package and rewrite sibling workspace specs')
   const packed = new Map()
   for (const manifest of manifests) {
-    run('pnpm', ['pack', '--pack-destination', packDir], { cwd: manifest.dir })
-    const tarball = readdirSync(packDir)
-      .filter((file) => file.startsWith(`${manifest.name.replace(/^@[^/]+\//, '')}-`))
-      .map((file) => join(packDir, file))
-      .sort((a, b) => b.length - a.length)[0]
+    pnpm(['pack', '--pack-destination', packDir], { cwd: manifest.dir })
+    // pnpm names a tarball `<scope>-<name>-<version>.tgz` (`@a/b` → `a-b`);
+    // match that exactly, since `dsh-session-tree` prefixes its siblings.
+    const expected = `${manifest.name.replace(/^@/, '').replace('/', '-')}-${manifest.version}.tgz`
+    const tarball = existsSync(join(packDir, expected)) ? join(packDir, expected) : undefined
     if (tarball === undefined) {
-      fail(`pnpm pack produced no tarball for ${manifest.name}`)
+      fail(`pnpm pack produced no tarball ${expected} for ${manifest.name}`)
       continue
     }
     const unpack = join(packDir, 'unpacked', manifest.name.replace(/[^a-z0-9]+/gi, '-'))
@@ -135,22 +154,50 @@ if (mode === 'links') {
     let changed = false
     for (const field of ['dependencies', 'peerDependencies']) {
       for (const [dependency, spec] of Object.entries(rewritten[field] ?? {})) {
-        if (String(spec).startsWith('workspace:')) {
-          if (field === 'peerDependencies') {
-            delete rewritten.peerDependencies[dependency]
-          } else {
-            rewritten.dependencies[dependency] = `file:${packed.get(dependency).dir}`
-          }
-          changed = true
+        // `pnpm pack` rewrites `workspace:*` to the sibling's exact version, so
+        // the packed manifest carries `0.0.0`, not `workspace:`. Either form
+        // names a sibling of this repository; both become a `file:` path here.
+        const sibling = packed.get(dependency)
+        const isWorkspace = String(spec).startsWith('workspace:')
+        const isSiblingVersion =
+          sibling !== undefined &&
+          String(spec) ===
+            JSON.parse(readFileSync(join(sibling.dir, 'package.json'), 'utf8')).version
+        if (!isWorkspace && !isSiblingVersion) continue
+        if (field === 'peerDependencies') {
+          delete rewritten.peerDependencies[dependency]
+        } else if (sibling === undefined) {
+          fail(`${entry.dir} depends on ${dependency} as a workspace package that was not packed`)
+        } else {
+          rewritten.dependencies[dependency] = `file:${sibling.dir}`
         }
+        changed = true
       }
     }
     if (changed) writeFileSync(manifestFile, `${JSON.stringify(rewritten, null, 2)}\n`)
   }
+  // Re-pack every tarball with the rewritten manifest, and install the bundle
+  // *from its tarball*. Installing a directory makes pnpm record a `link:` that
+  // carries no dependencies (verified: `pnpm list` shows "1 package"), which
+  // proves nothing about a registry install. A tarball is what `pnpm add
+  // <npm spec>` fetches, so its `file:` siblings are resolved the way a user's
+  // install resolves them — the Loader then finds every plugin hoisted under
+  // the profile's `node_modules` (`nodeLinker: hoisted` in the profile).
+  for (const entry of packed.values()) {
+    // `pnpm pack` ends with the tarball's full path under `--pack-destination`.
+    const repacked = pnpm(['pack', '--pack-destination', packDir], { cwd: entry.dir }).trim()
+    const printed = repacked.split(/\r?\n/).at(-1)?.trim() ?? ''
+    if (!existsSync(printed)) {
+      fail(`re-packing ${entry.dir} produced no tarball (pnpm printed: ${printed})`)
+      continue
+    }
+    entry.tarball = printed
+  }
   const bundle = packed.get(bundleManifest.name)
-  // Install from the unpacked directory; the sibling `file:` specs inside it
-  // point at the other unpacked packages, so pnpm resolves the whole set.
-  installSpec = bundle.dir
+  // Install the re-packed bundle tarball; its `file:` siblings resolve from
+  // the unpacked directories, and the profile hoists every plugin to its top
+  // level, which is where the Loader resolves plugin names from.
+  installSpec = bundle.tarball
   installedRoots = [...packed.values()].map((entry) => entry.dir)
 }
 

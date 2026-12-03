@@ -2,12 +2,17 @@
 
 Rows are released versions of this bundle; columns are DSH releases it was
 verified against. "Verified" means `smoke-install.yml` passed on all three
-operating systems with the bundle installed into a bare profile, plus, from M1
-on, the behavior checks in the milestone's acceptance list.
+operating systems with the bundle installed into a **web-template** profile,
+plus the activation probe (`scripts/activation-probe.mjs`) booting that profile
+in-process with every plugin service live.
 
-| Bundle version              | DSH 0.2.2-rc.5 | DSH 0.2.3-alpha.3 | Notes                                  |
-| --------------------------- | -------------- | ----------------- | -------------------------------------- |
-| 0.1.0 (planned, unreleased) | expected       | not tested        | M1; `engines.dsh: >=0.2.2-rc.5 <0.3.0` |
+| Bundle version              | DSH 0.2.2-rc.5           | DSH 0.2.3-alpha.3 | Notes                                  |
+| --------------------------- | ------------------------ | ----------------- | -------------------------------------- |
+| 0.1.0 (planned, unreleased) | local Windows run passed | not tested        | M1; `engines.dsh: >=0.2.2-rc.5 <0.3.0` |
+
+"Local Windows run passed" on 2026-12-03: `pnpm run check` green (unit),
+`smoke-install --mode links` OK, `activation-probe` OK (15/15), see
+`docs/spikes/w0-2026-12-03.md`. The three-OS CI run is pending the first push.
 
 Add a row when a version is released; add a column when a new DSH release is
 adopted in `smoke-install.yml`.
@@ -16,10 +21,23 @@ adopted in `smoke-install.yml`.
 
 - **Installed and composed**: `dsh plugin add` succeeds and `--dump-config`
   contains every row from the bundle patch.
+- **Activated**: the profile boots through the harness's own `runProfile` to
+  `fiber.state === 2`; `ctx.sessionTree`, `ctx.sessionTreeFork`,
+  `ctx.branchSummary` and `ctx.commands` are live; `/tree`, `/rewind` and
+  `/checkpoint` are registered; the rows' `Config` defaults are materialized.
+  This is the gate `--dump-config` cannot provide.
 - **Resources visible**: icon, `locale/en.json`, `docs/DETAIL.md`, and the Client
   entry ship in the package (asserted from the installed tree).
 - **Behavior**: the milestone acceptance scenarios run against a mock or a real
-  provider.
+  provider. Not yet part of CI for M1; `packages/session-tree-fork/src/fork.itest.ts`
+  covers the fork round trip against a real `SessionStore`.
+
+## Known gaps
+
+- The Client panel has not been observed rendering in a browser. Its tab-type
+  and slot registrations are asserted against the installed `0.2.2-rc.5`
+  types; a browser check needs the Web app's token URL (see U4 in
+  `docs/unverified.md`).
 
 ## Adopting a new DSH release
 

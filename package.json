@@ -23,6 +23,8 @@
     "format": "oxfmt .",
     "pack:all": "node scripts/pack-check.mjs --pack",
     "pack-check": "node scripts/pack-check.mjs",
+    "smoke:install": "node scripts/smoke-install.mjs --mode links",
+    "smoke:activation": "node scripts/activation-probe.mjs ci-smoke",
     "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run build && pnpm run test:coverage && pnpm run pack-check",
     "changeset": "changeset",
     "version-packages": "changeset version && pnpm install --lockfile-only",

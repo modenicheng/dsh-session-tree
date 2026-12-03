@@ -54,12 +54,32 @@ jobs:
           DSH_HOME: ${{ steps.dsh.outputs.home }}
         run: node scripts/smoke-install.mjs --mode links
 
+      # The dump names the rows; only a mounted tree proves they activate. This
+      # is the gate that catches a package whose `inject` is unsatisfied, whose
+      # Config rejects the row's defaults, or whose module fails to load.
+      - name: Boot the profile in-process and assert the plugin services are live
+        shell: bash
+        env:
+          DSH_ENTRY: ${{ steps.dsh.outputs.entry }}
+          DSH_HOME: ${{ steps.dsh.outputs.home }}
+        run: node scripts/activation-probe.mjs ci-smoke
+
       - name: Install packed tarballs into a bare profile
         shell: bash
         env:
           DSH_ENTRY: ${{ steps.dsh.outputs.entry }}
           DSH_HOME: ${{ steps.dsh.outputs.home }}
         run: node scripts/smoke-install.mjs --mode tarballs
+
+      # The tarball install is the faithful reproduction of a user's
+      # `pnpm add`: every plugin is hoisted into the profile, exactly as the
+      # Loader resolves them. Boot it and assert the services are live.
+      - name: Boot the tarball-installed profile and assert the plugin services are live
+        shell: bash
+        env:
+          DSH_ENTRY: ${{ steps.dsh.outputs.entry }}
+          DSH_HOME: ${{ steps.dsh.outputs.home }}
+        run: node scripts/activation-probe.mjs ci-smoke
 
       - name: Keep diagnostics
         if: always()
