@@ -1,0 +1,9 @@
+packages:
+  - packages/*
+
+# DSH ships React through the browser module table; the Client packages must only
+# type-check against it, so every @types/react in the workspace has to be the one
+# React 19 line. Pinning the major here keeps that true across packages.
+catalog:
+  '@types/react': ^19.3.3
+  '@types/react-dom': ^19.2.2

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "会话树命令",
+    "description": "用 /tree、/rewind、/checkpoint 浏览与分叉对话。"
+  }
+}

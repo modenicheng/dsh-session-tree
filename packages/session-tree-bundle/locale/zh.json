@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "树状会话",
+    "description": "从任意消息分叉会话，被放弃的后续内容可压缩为摘要带入或直接丢弃；侧栏面板、面包屑、/tree 与 /rewind 提供导航。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@3.1.0/schema.json",
+  "changelog": ["@changesets/changelog-github", { "repo": "modenicheng/dsh-session-tree" }],
+  "commit": false,
+  "fixed": [
+    [
+      "@modenicheng/dsh-session-tree",
+      "@modenicheng/dsh-session-tree-fork",
+      "@modenicheng/dsh-branch-summary-llm",
+      "@modenicheng/dsh-command-session-tree",
+      "@modenicheng/dsh-client-ui-session-tree",
+      "@modenicheng/dsh-session-tree-bundle"
+    ]
+  ],
+  "linked": [],
+  "access": "public",
+  "baseBranch": "main",
+  "updateInternalDependencies": "patch",
+  "ignore": [],
+  "privatePackages": { "version": false, "tag": false }
+}

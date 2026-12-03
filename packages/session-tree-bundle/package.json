@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@modenicheng/dsh-session-tree-bundle",
+  "version": "0.0.0",
+  "description": "Tree-shaped session history for DeepSeek Harness: branch from any message, keep or discard the abandoned tail, and walk the branches.",
+  "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/session-tree-bundle#readme",
+  "bugs": {
+    "url": "https://github.com/modenicheng/dsh-session-tree/issues"
+  },
+  "license": "MIT",
+  "author": "modenicheng",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/modenicheng/dsh-session-tree.git",
+    "directory": "packages/session-tree-bundle"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/index.d.ts",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ],
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --project unit --root ../.."
+  },
+  "dependencies": {
+    "@modenicheng/dsh-branch-summary-llm": "workspace:*",
+    "@modenicheng/dsh-client-ui-session-tree": "workspace:*",
+    "@modenicheng/dsh-command-session-tree": "workspace:*",
+    "@modenicheng/dsh-session-tree": "workspace:*",
+    "@modenicheng/dsh-session-tree-fork": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0"
+  },
+  "icon": "./icon.svg",
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=24"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

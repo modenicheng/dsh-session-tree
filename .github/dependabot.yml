@@ -1,0 +1,14 @@
+version: 2
+# Actions updates only. The npm side of this repository is the DSH peer range,
+# which is adopted deliberately (bump engines.dsh, the peer ranges, and the
+# smoke matrix in one reviewed change), so it is not automated here.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - '*'

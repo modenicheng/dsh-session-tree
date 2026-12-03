@@ -1,0 +1,63 @@
+# dsh-session-tree
+
+[English](README.md)
+
+把一段对话变成一棵树。从任意消息分叉，被放弃的后续内容可以压缩为摘要带入，也可以直接丢弃；分支在侧栏面板、会话头部面包屑、`/tree`、`/rewind` 与 `/checkpoint` 中可见可走。
+
+DeepSeek Harness 把会话历史记录成仅追加的事件日志。这个 bundle 补上缺失的导航：一个分支就是一个新会话，在你选定的切点原样继承父会话的事件前缀，父会话永远不被修改。
+
+## 安装
+
+```sh
+dsh plugin --profile web add @modenicheng/dsh-session-tree-bundle
+```
+
+在 Web 界面里，**插件 → 添加插件** 同样接受 npm 包名、本地目录或打包好的 `.tgz`。
+
+前置条件：DSH 0.2.2-rc.5 或更新（bundle 的 `engines.dsh` 会拒绝更旧的版本）、Node 24；面板需要 Web profile。
+
+## 使用
+
+| 操作               | 位置                                |
+| ------------------ | ----------------------------------- |
+| 从某条消息分叉     | 消息操作 → **从此分支…**            |
+| 回溯到上一条提示词 | `/rewind`（或 `/rewind 2 discard`） |
+| 标记当前位置       | `/checkpoint auth-done`             |
+| 打开会话树         | `/tree`，或侧栏的 **会话树** 面板   |
+
+分叉时选择切点：**重做这一轮**（切在产生该消息的那一轮之前，同样的提示词会重跑）或 **从这里继续**（切在该消息之后）。然后选择被放弃的后续内容如何处理：**压缩为摘要**（得到一条由模型生成的 `<branch-summary>` 消息）或 **直接丢弃**（不发起任何模型调用）。
+
+摘要模型默认与源会话一致；对话框可以为这一次单独指定，bundle 配置也可以为所有分支固定。
+
+完整行为、配置与限制见
+[packages/session-tree-bundle/docs/DETAIL.zh.md](packages/session-tree-bundle/docs/DETAIL.zh.md)。
+
+## 仓库内容
+
+| 包                                        | 角色                                                                    |
+| ----------------------------------------- | ----------------------------------------------------------------------- |
+| `@modenicheng/dsh-session-tree`           | 服务定义：树注册表、边界计算、`session_tree` 存储域，以及唯一的分叉流程 |
+| `@modenicheng/dsh-session-tree-fork`      | 控制器：`session.tree.*` Remote 方法、后续内容策略、配置                |
+| `@modenicheng/dsh-branch-summary-llm`     | 摘要 Provider（`ctx.branchSummary`）                                    |
+| `@modenicheng/dsh-command-session-tree`   | `/tree`、`/rewind`、`/checkpoint`                                       |
+| `@modenicheng/dsh-client-ui-session-tree` | Web 面板、面包屑、分叉对话框                                            |
+| `@modenicheng/dsh-session-tree-bundle`    | 用户唯一安装的配置层                                                    |
+
+为什么是这六个包而不是规划里的十一个、以及将来如何拆：见 [`docs/PACKAGE-MAP.md`](docs/PACKAGE-MAP.md)。
+
+## 开发
+
+```sh
+pnpm install
+pnpm run check        # lint + format + typecheck + build + coverage + pack-check
+```
+
+`docs/unverified.md` 列出了本仓库尚未证实的 harness 事实，动手前先读。发布流程（含 npm 对全新包名要求的唯一一次手工 bootstrap）见 `docs/releasing.md`。
+
+## 状态
+
+**开发中，尚未发布。** 各包可以构建、通过类型检查与单元测试；把 bundle 装进 profile 尚未在运行中的 DSH 上验证。[PRD.md](PRD.md) 是代码引用的需求编号来源，`docs/compat-matrix.md` 记录在哪些环境上验证过什么。
+
+## 许可证
+
+MIT。

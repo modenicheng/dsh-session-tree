@@ -1,0 +1,183 @@
+name: Release
+
+# Publishes the versioned packages to npm over OIDC Trusted Publishing and then
+# verifies the result from a clean runner.
+#
+# Triggers when the "Version Packages" pull request (opened by version.yml)
+# merges: a `main` push that changes any package version. Publishing is
+# idempotent — an already-published exact version is skipped — so a re-run is
+# safe.
+#
+# Requirements on npmjs.com before the first run (docs/releasing.md):
+#   * every package name exists on npm (one manual bootstrap publish each);
+#   * each package has a Trusted Publisher: repository
+#     `modenicheng/dsh-session-tree`, workflow `release.yml`, environment
+#     `release`;
+#   * an npm Environment named `release` exists in this repository.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/*/package.json'
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # OIDC token for npm Trusted Publishing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install a publishing-capable npm
+        # Trusted publishing needs npm >= 11.5.1; Node 24 still bundles npm 10.
+        run: npm install --global npm@^11.15.0
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - run: pnpm run pack-check
+
+      - name: Detect an already-released version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./packages/session-tree/package.json').version")
+          published=$(npm view "@modenicheng/dsh-session-tree@$version" version 2>/dev/null || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ -n "$published" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "$version is already on npm; nothing to publish."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pack with pnpm and publish each tarball with npm
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .release
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name")
+            version=$(node -p "require('./${dir}package.json').version")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "skip $name@$version (already published)"
+              continue
+            fi
+            (cd "$dir" && pnpm pack --pack-destination "${GITHUB_WORKSPACE}/.release" >/dev/null)
+            tarball=$(ls .release | grep -E "^$(basename "$name")-.*\.tgz$" | tail -n 1)
+            echo "publishing $name@$version from .release/$tarball"
+            npm publish ".release/$tarball" --access public --provenance
+          done
+
+      - name: Assert provenance
+        if: steps.version.outputs.publish == 'true'
+        run: |
+          set -euo pipefail
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name")
+            version=$(node -p "require('./${dir}package.json').version")
+            attestation=$(npm view "$name@$version" dist.attestations.provenance --json 2>/dev/null || echo '')
+            if [ -z "$attestation" ] || [ "$attestation" = 'undefined' ]; then
+              echo "::error::$name@$version has no provenance attestation"
+              exit 1
+            fi
+          done
+
+  verify-published:
+    name: Install the published release from npm
+    needs: publish
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+      - name: Resolve the just-published DSH target
+        id: dsh
+        shell: bash
+        run: |
+          set -euo pipefail
+          engines=$(node -p "JSON.stringify(require('./packages/session-tree/package.json').engines.dsh)")
+          echo "engines=$engines" >> "$GITHUB_OUTPUT"
+          # The smoke runner pins the baseline release; the runtime check in the
+          # bundle refuses an incompatible DSH before the profile boots.
+          echo "0.2.2-rc.5" > .dsh-target
+      - uses: ./.github/actions/setup-dsh
+        id: setup
+        with:
+          dsh-version: '0.2.2-rc.5'
+      - name: Install from the registry
+        shell: bash
+        env:
+          DSH_ENTRY: ${{ steps.setup.outputs.entry }}
+          DSH_HOME: ${{ steps.setup.outputs.home }}
+          DSH_SMOKE_EXPECTED_REGISTRY: '1'
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./packages/session-tree-bundle/package.json').version")
+          node "$DSH_ENTRY" plugin --profile ci-release add "@modenicheng/dsh-session-tree-bundle@$version"
+          node "$DSH_ENTRY" --profile ci-release --dump-config | tee .release-dump.yml
+          grep -q '@modenicheng/dsh-session-tree-bundle' .release-dump.yml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-verify-${{ matrix.os }}
+          path: .release-dump.yml
+          if-no-files-found: ignore
+
+  report-failure:
+    name: Deprecate the release when verification fails
+    needs: [publish, verify-published]
+    if: failure() && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Deprecate the unverified versions
+        run: |
+          set -euo pipefail
+          npm install --global npm@^11.15.0
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name")
+            version=$(node -p "require('./${dir}package.json').version")
+            npm deprecate "$name@$version" "install verification failed in CI; see the release run"
+          done
+      - name: Open an issue
+        run: |
+          gh issue create \
+            --title "Release $(date -u +%Y-%m-%d) failed post-publish verification" \
+            --body "The published versions failed \`verify-published\` and were deprecated. Re-run after fixing, then \`npm deprecate <pkg>@<version> \"\"\` to lift the deprecation on a good build."
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,73 @@
+name: Smoke install
+
+# Install both repository packages into a bare DSH profile on three operating
+# systems and two DSH releases, from local checkouts and from packed tarballs.
+#
+# This is the workflow that answers "does it install?" — the only question CI
+# can settle without a human at a browser. When DSH publishes a new release,
+# add it to `matrix.dsh`; Renovate bumps the string.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: smoke-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-install:
+    name: ${{ matrix.os }} / dsh ${{ matrix.dsh }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        dsh: ['0.2.2-rc.5']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run build
+
+      - uses: ./.github/actions/setup-dsh
+        id: dsh
+        with:
+          dsh-version: ${{ matrix.dsh }}
+
+      - name: Install local checkouts into a bare profile
+        shell: bash
+        env:
+          DSH_ENTRY: ${{ steps.dsh.outputs.entry }}
+          DSH_HOME: ${{ steps.dsh.outputs.home }}
+        run: node scripts/smoke-install.mjs --mode links
+
+      - name: Install packed tarballs into a bare profile
+        shell: bash
+        env:
+          DSH_ENTRY: ${{ steps.dsh.outputs.entry }}
+          DSH_HOME: ${{ steps.dsh.outputs.home }}
+        run: node scripts/smoke-install.mjs --mode tarballs
+
+      - name: Keep diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ matrix.os }}-${{ matrix.dsh }}
+          path: |
+            .smoke-pack-dump.yml
+            .smoke-layout.json
+          if-no-files-found: ignore
+          retention-days: 7

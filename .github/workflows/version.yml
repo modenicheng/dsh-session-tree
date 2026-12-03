@@ -1,0 +1,69 @@
+name: Prepare release
+
+# Opens or updates the "Version Packages" pull request whenever changesets on
+# `main` ask for a bump. Merging that pull request is the release act: the
+# `release` workflow then publishes to npm.
+#
+# Deliberately NOT using changesets/action with `publish: true` for publishing:
+# npm Trusted Publishers only authenticate `npm publish` (npm CLI >= 11.5.1),
+# not `pnpm publish`, so this repository packs with pnpm (which rewrites
+# `workspace:*` to exact versions) and publishes each tarball with `npm` in
+# release.yml. See docs/releasing.md for the bootstrap of a brand-new package
+# name, which npm cannot authorize through OIDC.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: version-packages
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  version:
+    name: Open or update the version pull request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check for unreleased changesets
+        id: changesets
+        run: |
+          set -euo pipefail
+          count=$(find .changeset -maxdepth 1 -name '*.md' ! -name 'README.md' | wc -l | tr -d ' ')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+
+      - name: Version packages
+        if: steps.changesets.outputs.count != '0'
+        run: pnpm run version-packages
+
+      - name: Open or update the version pull request
+        if: steps.changesets.outputs.count != '0'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: changeset-release/main
+          title: 'chore: version packages'
+          commit-message: 'chore: version packages'
+          body: |
+            Bumps the lockstep package version for the changesets merged into `main`.
+
+            Merging this pull request publishes the new versions to npm through
+            `.github/workflows/release.yml` (npm Trusted Publishing, provenance
+            attached). Review the CHANGELOG entries before merging.
+          labels: release
+          delete-branch: true

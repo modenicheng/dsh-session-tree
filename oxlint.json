@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "import", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "warn"
+  },
+  "rules": {
+    "no-console": "off",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "import/no-default-export": "off",
+    "unicorn/prefer-node-protocol": "error"
+  },
+  "ignorePatterns": ["**/lib/**", "**/dist/**", "**/coverage/**", "**/*.d.ts", "docs/**"]
+}

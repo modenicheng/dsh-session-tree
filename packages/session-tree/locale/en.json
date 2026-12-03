@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session tree",
+    "description": "The tree data model: parent relations, labels, and the storage domain that remembers them."
+  }
+}

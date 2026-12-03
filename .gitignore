@@ -1,0 +1,25 @@
+# Build output and local caches
+node_modules/
+lib/
+coverage/
+*.tsbuildinfo
+
+# Packed tarballs and verification scratch space
+*.tgz
+.pack-check/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Local environment overrides — never commit secrets
+.env
+.env.*
+!.env.example
+
+# DSH home used by smoke-install scripts when run locally
+.dsh-home/

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Tree sessions",
+    "description": "Branch any conversation from any message, keep the abandoned tail as a summary or discard it, and walk the branches from a sidebar panel, a breadcrumb, /tree and /rewind.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "name": "dsh-session-tree-root",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tree-shaped session history for DeepSeek Harness: rewind, branch summaries, timeline and checkpoints.",
+  "homepage": "https://github.com/modenicheng/dsh-session-tree#readme",
+  "bugs": {
+    "url": "https://github.com/modenicheng/dsh-session-tree/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/modenicheng/dsh-session-tree.git"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "oxlint",
+    "format:check": "oxfmt --check .",
+    "format": "oxfmt .",
+    "pack:all": "node scripts/pack-check.mjs --pack",
+    "pack-check": "node scripts/pack-check.mjs",
+    "check": "pnpm run lint && pnpm run format:check && pnpm run typecheck && pnpm run build && pnpm run test:coverage && pnpm run pack-check",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "prepare": "husky || exit 0",
+    "build:watch": "node scripts/build.mjs --watch"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/schemastery": "~3.19.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "tsdown": "^0.23.8",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,json,md,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.33.0"
+}

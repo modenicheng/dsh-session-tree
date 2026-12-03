@@ -1,0 +1,32 @@
+{
+  "panel": {
+    "title": "Session tree",
+    "loading": "Loading branches…",
+    "empty": "No branches yet. Branch from any message to start a tree.",
+    "orphan": "source deleted",
+    "reason": {
+      "user-fork": "branched",
+      "user-rewind": "rewound",
+      "agent-compact": "agent branch",
+      "unknown": "source not recorded"
+    }
+  },
+  "dialog": {
+    "title": "Branch from here",
+    "boundary": "Where to cut",
+    "redo": "Redo this turn — the prompt that produced it runs again",
+    "continue": "Continue from here — keep this message",
+    "tail": "What about the rest of this conversation?",
+    "summarize": "Compress it into a summary",
+    "discard": "Discard it",
+    "model": "Summary model",
+    "modelSession": "Same as this conversation",
+    "confirm": "Create branch",
+    "back": "Back",
+    "cancel": "Cancel"
+  },
+  "toast": {
+    "branched": "Branched into a new session",
+    "failed": "Could not create the branch"
+  }
+}

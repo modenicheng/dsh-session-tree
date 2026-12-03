@@ -1,0 +1,61 @@
+name: Setup DSH
+
+# Install one exact DSH release into an isolated prefix and expose a ready-to-use
+# `dsh` executable plus a private DSH_HOME.
+#
+# Why this exists instead of `npm i -g`: CI must never touch a runner's global
+# Node prefix, and DSH_HOME must be disposable so a profile created here cannot
+# leak between jobs or into the runner user's home directory.
+#
+# The launcher is invoked through the installation's own entry point
+# (`<prefix>/node_modules/@deepseek-ai/dsh/lib/bin.js`) rather than a shim on
+# PATH, because Windows shim layout (`<prefix>\dsh.cmd` vs `<prefix>\bin\`) is
+# npm-version dependent while the entry point is not. Our smoke script calls
+# that entry with the running Node executable.
+
+inputs:
+  dsh-version:
+    description: Exact @deepseek-ai/dsh version, for example 0.2.2-rc.5
+    required: true
+  node-version:
+    description: Node version used to run DSH (DSH requires >= 24.9)
+    required: false
+    default: '24'
+
+outputs:
+  entry:
+    description: Absolute path of the DSH CLI entry module (lib/bin.js)
+    value: ${{ steps.install.outputs.entry }}
+  prefix:
+    description: npm --prefix used for the installation
+    value: ${{ steps.install.outputs.prefix }}
+  home:
+    description: DSH_HOME used by every dsh invocation in this job
+    value: ${{ steps.install.outputs.home }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install DSH into an isolated prefix
+      id: install
+      shell: bash
+      env:
+        DSH_VERSION: ${{ inputs.dsh-version }}
+      run: |
+        set -euo pipefail
+        prefix="$RUNNER_TEMP/dsh-prefix/$DSH_VERSION"
+        home="$RUNNER_TEMP/dsh-home/$DSH_VERSION"
+        mkdir -p "$prefix" "$home"
+        npm install --prefix "$prefix" --no-audit --no-fund --loglevel=error "@deepseek-ai/dsh@$DSH_VERSION"
+        entry="$prefix/node_modules/@deepseek-ai/dsh/lib/bin.js"
+        test -f "$entry"
+        printf 'entry=%s\n' "$entry" >> "$GITHUB_OUTPUT"
+        printf 'prefix=%s\n' "$prefix" >> "$GITHUB_OUTPUT"
+        printf 'home=%s\n' "$home" >> "$GITHUB_OUTPUT"
+        echo "DSH_HOME=$home" >> "$GITHUB_ENV"
+        echo "---"
+        node "$entry" --version

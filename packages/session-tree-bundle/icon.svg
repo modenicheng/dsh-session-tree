@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none" role="img" aria-label="Branching session tree">
+  <!-- A conversation that forks: one stem, one cut point, two branches. -->
+  <path d="M18 30V17.5" stroke="#679EFE" stroke-width="3" stroke-linecap="round"/>
+  <path d="M18 17.5C18 12 22.5 10 26 10" stroke="#679EFE" stroke-width="3" stroke-linecap="round"/>
+  <path d="M18 17.5C18 13.5 14.5 12.5 11 12.5" stroke="#9AC1FF" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="27" cy="9" r="3.2" stroke="#679EFE" stroke-width="2.6"/>
+  <circle cx="9.5" cy="12" r="3.2" stroke="#9AC1FF" stroke-width="2.6"/>
+  <circle cx="18" cy="32" r="2.4" fill="#679EFE"/>
+</svg>

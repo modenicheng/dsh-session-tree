@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session branches",
+    "description": "Creates a branch at an exact point of a conversation and records where it came from."
+  }
+}

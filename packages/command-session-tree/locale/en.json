@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session tree commands",
+    "description": "/tree, /rewind and /checkpoint for walking and branching a conversation."
+  }
+}

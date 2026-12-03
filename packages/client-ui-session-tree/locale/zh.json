@@ -1,0 +1,32 @@
+{
+  "panel": {
+    "title": "会话树",
+    "loading": "正在加载分支…",
+    "empty": "还没有分支。从任意消息分叉即可开始一棵树。",
+    "orphan": "来源已删除",
+    "reason": {
+      "user-fork": "分支",
+      "user-rewind": "回溯",
+      "agent-compact": "agent 分支",
+      "unknown": "来源未记录"
+    }
+  },
+  "dialog": {
+    "title": "从此分支",
+    "boundary": "切在哪里",
+    "redo": "重做这一轮——重新发送产生它的提示词",
+    "continue": "从这里继续——保留这条消息",
+    "tail": "这段对话之后的内容怎么处理？",
+    "summarize": "压缩为摘要",
+    "discard": "直接丢弃",
+    "model": "摘要模型",
+    "modelSession": "与当前会话一致",
+    "confirm": "创建分支",
+    "back": "上一步",
+    "cancel": "取消"
+  },
+  "toast": {
+    "branched": "已创建新分支会话",
+    "failed": "无法创建分支"
+  }
+}

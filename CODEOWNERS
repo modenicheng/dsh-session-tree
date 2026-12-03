@@ -1,0 +1,7 @@
+# Default owners for everything in the repo.
+* @modenicheng
+
+# The data model and the fork path decide what lands in session logs.
+/packages/session-tree/ @modenicheng
+/packages/session-tree-fork/ @modenicheng
+/docs/adr/ @modenicheng
