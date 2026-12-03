@@ -39,6 +39,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Workspace packages resolve each other through their `lib/` exports, so
+      # the packages that a test imports must be built before vitest runs —
+      # the same order as `pnpm run check` locally.
+      - run: pnpm run build
       - run: pnpm run test:coverage
       - uses: actions/upload-artifact@v4
         if: always()
