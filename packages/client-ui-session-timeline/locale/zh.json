@@ -29,7 +29,9 @@
     "branchSummary": "▤ 分支摘要（{by}）@seq {seq}"
   },
   "turn": {
-    "rewind": "回退到这一轮",
+    "menu": "回退到这一轮",
+    "rewindSummarize": "回退到这一轮，之后的内容压缩为摘要",
+    "rewindDiscard": "回退到这一轮，直接放弃之后的内容",
     "rewindDisabled": {
       "running": "请等待当前轮次结束。",
       "noPrompt": "这一轮没有可回退的提示词。",

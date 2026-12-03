@@ -32,12 +32,12 @@ export const styles = {
     padding: '2px 8px',
     cursor: 'not-allowed',
   } satisfies CSSProperties,
-  // The per-turn rewind action sits under a turn beside the Chat view's own
-  // icon row, so it borrows that row's grammar: a small, borderless icon
-  // button with a hover fill, right-aligned, instead of a full-width pill.
+  // The per-turn「⋯」sits under a turn beside the Chat view's own icon row.
+  // Left-aligned: the host menu anchors to its trigger and opens down-right,
+  // so a right-edge trigger would push the popup across the sidebar column.
   turnActionRow: {
     display: 'flex',
-    justifyContent: 'flex-end',
+    justifyContent: 'flex-start',
     alignItems: 'center',
     marginTop: 2,
   } satisfies CSSProperties,

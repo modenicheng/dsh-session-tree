@@ -29,7 +29,9 @@
     "branchSummary": "▤ branch summary ({by}) @seq {seq}"
   },
   "turn": {
-    "rewind": "Rewind to this turn",
+    "menu": "Rewind to this turn",
+    "rewindSummarize": "Rewind to this turn, summarizing what follows",
+    "rewindDiscard": "Rewind to this turn, discarding what follows",
     "rewindDisabled": {
       "running": "Wait for the running turn to finish.",
       "noPrompt": "This turn has no prompt to rewind to.",

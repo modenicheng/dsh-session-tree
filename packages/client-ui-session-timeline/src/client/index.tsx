@@ -10,9 +10,10 @@
  * 2. the `sessionTimeline` conversation View (the tab beside 对话/轨迹),
  *    wrapped in `ctx.slots.inject` so the registration waits for the seat's
  *    declaration like every other View plugin does;
- * 3. one `conversation.chat.turnTail` entry per turn: the「回退到这一轮」
+ * 3. one `conversation.chat.turnTail` entry per turn: the host's「⋯」menu
  *    button rendered under the turn's action row (where the user is looking),
- *    whose dialog portals to `document.body`.
+ *    opening DSH's own context menu; its rewind actions are contributed to
+ *    `ctx.contextMenus` under the `sessionTurn` target family.
  *
  * The `sessionTree` Remote namespace is mounted by the sibling tree panel
  * plugin (`dsh.client.inject` names it, so its module loads first); this
@@ -37,6 +38,7 @@ import { sessionTreeApiOf } from '../api.ts'
 import { dictionaries, NS } from './locales.ts'
 import { SessionTimelineView } from './timeline-view.tsx'
 import { TurnRewindAction } from './turn-action.tsx'
+import { contributeTurnMenu } from './menu.ts'
 
 /** The conversation View's registry id. */
 export const VIEW_ID = 'session-timeline'
@@ -72,7 +74,8 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   // order). Read it inside `ctx.inject([...])` — the service key of a Remote
   // namespace is `remote.<name>` — and bind the facade there: a slot body runs
   // in a derived context that cannot read a nested remote namespace itself.
-  const ui = ctx.inject(['remote.sessionTree'], (inner: Context) => {
+  // `contextMenus` is the host's menu registry the per-turn「⋯」contributes to.
+  const ui = ctx.inject(['remote.sessionTree', 'contextMenus'], (inner: Context) => {
     const treeApi = sessionTreeApiOf(inner.remote)
     const openSession = (sessionId: SessionId): void => inner.uiWorkspace.openSession(sessionId)
     const injected = () => ({
@@ -80,6 +83,10 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
       dialogT,
       openSession,
     })
+    // Without the sibling's namespace there is nothing to rewind with; the
+    // View alone (registered above its own effect in the no-API path) would
+    // be read-only, so this plugin contributes nothing further.
+    if (treeApi === undefined) return
     inner.effect(
       () =>
         inner.slots.inject('conversation.view', () =>
@@ -112,6 +119,22 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
           ),
         ),
       'client-ui-session-timeline: turn rewind action',
+    )
+    // The「⋯」menu's actions. The summarizer the fork row pins is read once
+    // from `defaults()`; the menu items are decisions, not a model picker.
+    const api = treeApi
+    inner.effect(
+      () =>
+        contributeTurnMenu(
+          inner,
+          {
+            treeApi: api,
+            openSession,
+            summarizer: api.defaults({ sessionId: '' }).then((d) => d.summarizer),
+          },
+          t,
+        ),
+      'client-ui-session-timeline: turn menu',
     )
   })
   try {
