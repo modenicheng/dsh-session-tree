@@ -50,6 +50,10 @@ jobs:
 
       - name: Version packages
         if: steps.changesets.outputs.count != '0'
+        # @changesets/changelog-github reads the token from the environment
+        # explicitly; the action's default GITHUB_TOKEN is not exported to it.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm run version-packages
 
       - name: Open or update the version pull request
