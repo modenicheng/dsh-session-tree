@@ -6,13 +6,16 @@ operating systems with the bundle installed into a **web-template** profile,
 plus the activation probe (`scripts/activation-probe.mjs`) booting that profile
 in-process with every plugin service live.
 
-| Bundle version              | DSH 0.2.2-rc.5           | DSH 0.2.3-alpha.3 | Notes                                  |
-| --------------------------- | ------------------------ | ----------------- | -------------------------------------- |
-| 0.1.0 (planned, unreleased) | local Windows run passed | not tested        | M1; `engines.dsh: >=0.2.2-rc.5 <0.3.0` |
+| Bundle version              | DSH 0.2.2-rc.5                  | DSH 0.2.3-alpha.3 | Notes                                  |
+| --------------------------- | ------------------------------- | ----------------- | -------------------------------------- |
+| 0.1.0 (planned, unreleased) | ubuntu / macos / windows passed | not tested        | M1; `engines.dsh: >=0.2.2-rc.5 <0.3.0` |
 
-"Local Windows run passed" on 2026-12-03: `pnpm run check` green (unit),
-`smoke-install --mode links` OK, `activation-probe` OK (15/15), see
-`docs/spikes/w0-2026-12-03.md`. The three-OS CI run is pending the first push.
+Verified on 2026-12-03 by `Smoke install` run
+[`47033009607`](https://github.com/modenicheng/dsh-session-tree/actions/runs/47033009607):
+each of the three runners installed the bundle both ways (local checkouts and
+re-packed tarballs) and passed the activation probe after each install. See
+`docs/spikes/w0-2026-12-03.md` for the local transcript and the findings that
+shaped the gate.
 
 Add a row when a version is released; add a column when a new DSH release is
 adopted in `smoke-install.yml`.
