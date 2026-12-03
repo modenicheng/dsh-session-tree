@@ -23,12 +23,7 @@ import {
 } from '@deepseek-ai/dsh-storage-domain'
 import { z } from 'zod'
 
-import type {
-  ForkReason,
-  SessionTreeLabel,
-  SessionTreeSeq,
-  SessionTreeSessionId,
-} from './types.ts'
+import type { ForkReason, SessionTreeLabel, SessionTreeSeq, SessionTreeSessionId } from './types.ts'
 
 /** One stored edge: an `EdgeRecord` with the fields storage always carries. */
 export interface StoredEdgeRecord {

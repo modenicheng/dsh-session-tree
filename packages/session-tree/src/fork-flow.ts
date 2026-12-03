@@ -68,7 +68,11 @@ export interface ForkDependencies {
   injectSummary(
     child: { readonly sessionId: SessionTreeSessionId },
     text: string,
-    source: { readonly fromSessionId: SessionTreeSessionId; readonly fromSeq: SessionTreeSeq; readonly toSeq: SessionTreeSeq },
+    source: {
+      readonly fromSessionId: SessionTreeSessionId
+      readonly fromSeq: SessionTreeSeq
+      readonly toSeq: SessionTreeSeq
+    },
   ): SessionTreeSeq
   /** Where the parent id is written; see ADR 0001. */
   readonly lineageCarrier: 'header' | 'storage'

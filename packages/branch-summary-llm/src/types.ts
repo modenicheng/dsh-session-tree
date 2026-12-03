@@ -3,12 +3,13 @@
  *
  * What gets compressed is a plain event list, so the definition never imports a
  * harness runtime type: the summarizer receives the events after the cut, the
- * system prompt to anchor it, and the selection the dialog made, and returns
- * text plus the selection it actually used. Everything else — which model, how
- * to stream, what the prompt says — belongs to the provider.
+ * system prompt to anchor it, the selection the dialog made, and the source
+ * session's latest route, and returns text plus the selection it actually used.
+ * Everything else — which model, how to stream, what the prompt says — belongs
+ * to the provider.
  */
 
-import type { SummarizerSelection } from '@modenicheng/dsh-session-tree/types'
+import type { SummarizerCandidate, SummarizerSelection } from '@modenicheng/dsh-session-tree/types'
 
 /** One event handed to the summarizer. */
 export interface SummaryEvent {
@@ -27,6 +28,16 @@ export interface SummaryRequest {
   readonly systemPrompt?: string
   /** Default selection from configuration; `undefined` means "the session's own route". */
   readonly selection?: SummarizerSelection
+  /**
+   * The source session's latest `request/context` route, as recorded by the
+   * controller. `session` mode serves with it when present; otherwise the
+   * provider falls back to the agent default model.
+   */
+  readonly sessionRoute?: {
+    readonly provider: string
+    readonly model: string
+    readonly reasoningEffort?: string
+  }
   /** Extra instructions the user typed into the dialog. */
   readonly instructions?: string
   /** The window the fixed model offers, so the provider can fall back before paying. */
@@ -47,6 +58,8 @@ export interface SummaryResult {
 /** The interface a provider implements; `ctx.branchSummary`. */
 export interface BranchSummaryService {
   summarize(request: SummaryRequest): Promise<SummaryResult | undefined>
+  /** Every provider/model pair the summarizer can serve, for the fork dialog's picker. */
+  candidates(): Promise<readonly SummarizerCandidate[]>
 }
 
 /** Rough size of the text a summary request would send, in characters. */

@@ -31,6 +31,7 @@ function service(
   const { ctx, events: emitted } = createTestContext({ record: true })
   const seams: ForkSeams = {
     readEvents: async () => events,
+    sessionRoute: async () => ({ provider: 'p', model: 'm' }),
     buildSeed: () => [{ seq: 0, type: 'inherited' }],
     createChild: async (options) => {
       created.push(options)
@@ -89,7 +90,7 @@ describe('SessionTreeForkService', () => {
 
   it('reports the dialog defaults', async () => {
     const { fork } = service({}, { tailPolicy: 'discard' })
-    expect(await fork.defaults()).toEqual({
+    expect(await fork.defaults({ sessionId: 'parent' })).toEqual({
       tailPolicy: 'discard',
       summarizer: { mode: 'session' },
       candidates: [{ provider: 'p', model: 'm' }],

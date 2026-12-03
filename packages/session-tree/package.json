@@ -17,6 +17,8 @@
   "files": [
     "locale/*.json",
     "lib/index.js",
+    "lib/types.js",
+    "lib/*.d.ts",
     "lib/**/*.js.map",
     "src"
   ],

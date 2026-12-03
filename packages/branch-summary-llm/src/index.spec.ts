@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
+import type { ModelSelection } from '@deepseek-ai/dsh-agent'
+import type {
+  GenerateOptions,
+  LlmModelInfo,
+  LlmProviderInfo,
+  LlmResolvedModelInfo,
+  StreamChunk,
+} from '@deepseek-ai/dsh-llm'
 
-import { createTestContext } from '../../../test/context.ts'
-import { LlmBranchSummaryService, type CompletionSeams, type Config } from './index.ts'
+import { LlmBranchSummaryService, type Config } from './index.ts'
 import { buildSummaryPrompt, fitsWindow, renderEvent, SUMMARY_INSTRUCTIONS } from './prompt.ts'
 import type { SummaryRequest } from './types.ts'
 
@@ -22,31 +29,70 @@ const request: SummaryRequest = {
     { seq: 6, type: 'assistant/message', text: 'Fixed the import in src/a.ts.' },
   ],
   systemPrompt: 'You are a careful engineer.',
+  sessionRoute: { provider: 'p', model: 'session-model' },
 }
 
-function service(
-  overrides: Partial<CompletionSeams> = {},
-  config: Partial<Config> = {},
-): { summary: LlmBranchSummaryService; calls: { selection: unknown; user: string }[] } {
-  const calls: { selection: unknown; user: string }[] = []
-  const { ctx } = createTestContext()
-  const seams: CompletionSeams = {
-    complete: async (input) => {
-      calls.push({ selection: input.selection, user: input.user })
-      return { text: ' 1. Goal ... ', usage: { outputTokens: 12 } }
-    },
-    resolve: async (selection) => ({
-      selection:
-        selection.mode === 'session'
-          ? { mode: 'fixed', provider: 'p', model: 'session-model' }
-          : selection,
-      contextWindow: 200_000,
-    }),
-    ...overrides,
+/** A fake `ctx.llm`: the stream is an async generator, metadata comes from static fakes. */
+class FakeLlm {
+  readonly calls: GenerateOptions[] = []
+  resolveCount = 0
+
+  async *stream(options: GenerateOptions): AsyncGenerator<StreamChunk> {
+    this.calls.push(options)
+    yield { type: 'text-delta', index: 0, text: ' 1. Goal ' }
+    yield { type: 'text-delta', index: 0, text: '... ' }
+    yield { type: 'usage', usage: { inputTokens: 111, outputTokens: 12 } }
+    yield { type: 'finish', reason: { kind: 'stop' } }
   }
+
+  async resolveModelInfo(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+    this.resolveCount += 1
+    return { provider, id: model, name: model, context: { contextWindow: 200_000 } }
+  }
+
+  listProviders(): LlmProviderInfo[] {
+    return [
+      { id: 'p', name: 'Provider P' },
+      { id: 'q', name: 'Provider Q' },
+    ]
+  }
+
+  async listModels(provider: string): Promise<LlmModelInfo[]> {
+    if (provider === 'q') throw new Error('catalog unavailable')
+    return [{ provider, id: 'm1', name: 'Model One' }]
+  }
+}
+
+/** A fake Context: only what `Service` and the summarizer touch. */
+function fakeContext(
+  llm: FakeLlm,
+  defaultModel?: { currentSelection(): ModelSelection },
+  warns: string[] = [],
+): Context {
   return {
-    summary: new LlmBranchSummaryService(ctx as Context, { ...baseConfig, ...config }, seams),
-    calls,
+    llm,
+    logger: {
+      warn: (message: string) => warns.push(message),
+      info: () => {},
+      error: () => {},
+      debug: () => {},
+    },
+    get: (name: string) => (name === 'agentDefaultModel' ? defaultModel : undefined),
+    reflect: { provide: () => () => {} },
+  } as unknown as Context
+}
+
+function setup(
+  config: Partial<Config> = {},
+  options: { defaultModel?: { currentSelection(): ModelSelection } } = {},
+): { summary: LlmBranchSummaryService; llm: FakeLlm; warns: string[] } {
+  const llm = new FakeLlm()
+  const warns: string[] = []
+  const ctx = fakeContext(llm, options.defaultModel, warns)
+  return {
+    summary: new LlmBranchSummaryService(ctx, { ...baseConfig, ...config }),
+    llm,
+    warns,
   }
 }
 
@@ -85,70 +131,160 @@ describe('prompt', () => {
 })
 
 describe('summarize', () => {
-  it('follows the session route by default and reports the route it used', async () => {
-    const { summary, calls } = service()
-    const result = await summary.summarize(request)
+  it('serves session mode with the request session route, as one purpose-tagged user message', async () => {
+    const { summary, llm } = setup()
+    const controller = new AbortController()
+    const result = await summary.summarize({
+      ...request,
+      sessionRoute: { provider: 'p', model: 'session-model', reasoningEffort: 'low' },
+      signal: controller.signal,
+    })
+    const call = llm.calls[0]
     expect(result?.text).toBe('1. Goal ...')
     expect(result?.summarizer).toEqual({ mode: 'fixed', provider: 'p', model: 'session-model' })
-    expect(calls).toHaveLength(1)
-  })
-
-  it('does nothing for an empty tail', async () => {
-    const { summary, calls } = service()
-    expect(await summary.summarize({ ...request, abandoned: [] })).toBeUndefined()
-    expect(calls).toEqual([])
-  })
-
-  it('passes the file list when the tail names paths', async () => {
-    const { summary, calls } = service()
-    await summary.summarize(request)
-    expect(calls[0]?.user).toContain('Files touched after the cut:')
-    expect(calls[0]?.user).toContain('- src/a.ts')
-  })
-
-  it('appends configured extra instructions to the system prompt', async () => {
-    const seen: string[] = []
-    const { summary } = service(
+    expect(result?.fallback).toBeUndefined()
+    expect(result?.usage).toEqual({ inputTokens: 111, outputTokens: 12 })
+    expect(call?.provider).toBe('p')
+    expect(call?.model).toBe('session-model')
+    expect(call?.reasoningEffort).toBe('low')
+    expect(call?.purpose).toBe('branch-summary')
+    expect(call?.signal).toBe(controller.signal)
+    expect(call?.messages).toEqual([
       {
-        complete: async (input) => {
-          seen.push(input.system)
-          return { text: 'ok' }
-        },
+        role: 'user',
+        content: [{ type: 'text', text: expect.stringContaining('Abandoned conversation') }],
       },
-      { instructions: 'Prefer bullet points.' },
-    )
-    await summary.summarize(request)
-    expect(seen[0]).toContain('Prefer bullet points.')
+    ])
+    expect(call?.system).toContain('Goal')
+    expect(llm.resolveCount).toBe(0)
   })
 
-  it('falls back to the session route when a fixed model cannot hold the branch', async () => {
-    const { summary, calls } = service(
+  it('falls back to the agent default model when the request has no route', async () => {
+    const { summary, llm } = setup(
       {},
       {
-        summarizer: { mode: 'fixed', provider: 'p', model: 'small' },
+        defaultModel: { currentSelection: () => ({ provider: 'd', model: 'default-model' }) },
       },
     )
-    const result = await summary.summarize({ ...request, fixedContextWindow: 100 })
+    const result = await summary.summarize({ ...request, sessionRoute: undefined })
+    expect(result?.summarizer).toEqual({ mode: 'fixed', provider: 'd', model: 'default-model' })
+    expect(llm.calls[0]?.provider).toBe('d')
+    expect(llm.calls[0]?.model).toBe('default-model')
+  })
+
+  it('throws a clear error when neither the request nor the default names a route', async () => {
+    const { summary, llm } = setup()
+    await expect(summary.summarize({ ...request, sessionRoute: undefined })).rejects.toThrow(
+      /no summarizer route/,
+    )
+    expect(llm.calls).toHaveLength(0)
+  })
+
+  it('falls back to the session route when the fixed window cannot hold the branch', async () => {
+    const { summary, llm, warns } = setup({
+      summarizer: { mode: 'fixed', provider: 'p', model: 'small' },
+    })
+    const result = await summary.summarize({
+      ...request,
+      fixedContextWindow: 100,
+      sessionRoute: { provider: 's', model: 'session-model' },
+    })
     expect(result?.fallback).toBe(true)
-    expect(result?.summarizer).toEqual({ mode: 'fixed', provider: 'p', model: 'session-model' })
-    expect(calls).toHaveLength(1)
+    expect(result?.summarizer).toEqual({ mode: 'fixed', provider: 's', model: 'session-model' })
+    expect(llm.calls[0]?.provider).toBe('s')
+    expect(llm.resolveCount).toBe(0)
+    expect(warns).toHaveLength(1)
   })
 
   it('fails loudly when the overflow policy says so', async () => {
-    const { summary } = service(
-      {},
-      {
-        summarizer: { mode: 'fixed', provider: 'p', model: 'small' },
-        overflowPolicy: 'fail',
-      },
-    )
-    await expect(summary.summarize({ ...request, fixedContextWindow: 100 })).rejects.toThrow(
-      /cannot hold/,
-    )
+    const { summary } = setup({
+      summarizer: { mode: 'fixed', provider: 'p', model: 'small' },
+      overflowPolicy: 'fail',
+    })
+    await expect(
+      summary.summarize({
+        ...request,
+        fixedContextWindow: 100,
+        sessionRoute: { provider: 's', model: 'session-model' },
+      }),
+    ).rejects.toThrow(/cannot hold/)
+  })
+
+  it('resolves the fixed window from the model metadata when the request omits it', async () => {
+    const { summary, llm } = setup({
+      summarizer: { mode: 'fixed', provider: 'p', model: 'big' },
+    })
+    const result = await summary.summarize({
+      ...request,
+      sessionRoute: { provider: 's', model: 'x' },
+    })
+    expect(result?.fallback).toBeUndefined()
+    expect(result?.summarizer).toEqual({ mode: 'fixed', provider: 'p', model: 'big' })
+    expect(llm.resolveCount).toBe(1)
+  })
+
+  it('passes maxTokens through to the stream call', async () => {
+    const { summary, llm } = setup({ maxTokens: 777 })
+    await summary.summarize(request)
+    expect(llm.calls[0]?.maxTokens).toBe(777)
+  })
+
+  it('does nothing for an empty tail', async () => {
+    const { summary, llm } = setup()
+    expect(await summary.summarize({ ...request, abandoned: [] })).toBeUndefined()
+    expect(llm.calls).toHaveLength(0)
+  })
+
+  it('passes the file list when the tail names paths', async () => {
+    const { summary, llm } = setup()
+    await summary.summarize(request)
+    expect(llm.calls[0]?.messages[0]).toEqual({
+      role: 'user',
+      content: [{ type: 'text', text: expect.stringContaining('- src/a.ts') }],
+    })
+  })
+
+  it('appends configured extra instructions to the system prompt', async () => {
+    const { summary, llm } = setup({ instructions: 'Prefer bullet points.' })
+    await summary.summarize(request)
+    expect(llm.calls[0]?.system).toContain('Prefer bullet points.')
   })
 
   it('returns undefined for an empty completion', async () => {
-    const { summary } = service({ complete: async () => ({ text: '   ' }) })
+    const { summary, llm } = setup()
+    llm.stream = async function* () {
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
     expect(await summary.summarize(request)).toBeUndefined()
+  })
+
+  it('re-raises a terminal error finish as a thrown failure', async () => {
+    const { summary, llm } = setup()
+    llm.stream = async function* () {
+      yield {
+        type: 'finish',
+        reason: { kind: 'error', failure: { message: 'provider down', code: 'PROVIDER_DOWN' } },
+      }
+    }
+    await expect(summary.summarize(request)).rejects.toThrow('provider down')
+  })
+})
+
+describe('candidates', () => {
+  it('enumerates every provider/model pair with its resolved window', async () => {
+    const { summary, llm } = setup()
+    const list = await summary.candidates()
+    expect(list).toEqual([
+      { provider: 'p', model: 'm1', label: 'Model One', contextWindow: 200_000 },
+    ])
+    expect(llm.resolveCount).toBe(1)
+  })
+
+  it('keeps the remaining providers when one catalog fails', async () => {
+    const { summary } = setup()
+    const list = await summary.candidates()
+    expect(list).toEqual([
+      { provider: 'p', model: 'm1', label: 'Model One', contextWindow: 200_000 },
+    ])
   })
 })

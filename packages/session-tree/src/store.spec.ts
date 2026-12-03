@@ -226,7 +226,9 @@ describe('start()', () => {
 
   it('adopts the stored headers listed by session persistence', async () => {
     const { tree } = await started({
-      snapshots: [snapshot({ id: 'child', parentSession: 'parent', isSeeded: true, createdAt: 42 })],
+      snapshots: [
+        snapshot({ id: 'child', parentSession: 'parent', isSeeded: true, createdAt: 42 }),
+      ],
     })
     expect(tree.edgeOf('child')).toEqual({
       parentSessionId: 'parent',
