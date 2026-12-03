@@ -60,8 +60,16 @@ export interface ForkDependencies {
     readonly instructions?: string
     readonly signal?: AbortSignal
   }) => Promise<{ readonly text: string; readonly summarizer: SummarizerSelection } | undefined>
-  /** Append the injected summary to the child inside its setup step. */
-  injectSummary(child: { readonly sessionId: SessionTreeSessionId }, text: string): SessionTreeSeq
+  /**
+   * Append the injected summary to the child inside its setup step. The
+   * `source` range is the abandoned parent interval the summary was built
+   * from, recorded on the message so later readers can trace it (FR-S3).
+   */
+  injectSummary(
+    child: { readonly sessionId: SessionTreeSessionId },
+    text: string,
+    source: { readonly fromSessionId: SessionTreeSessionId; readonly fromSeq: SessionTreeSeq; readonly toSeq: SessionTreeSeq },
+  ): SessionTreeSeq
   /** Where the parent id is written; see ADR 0001. */
   readonly lineageCarrier: 'header' | 'storage'
 }
@@ -197,6 +205,8 @@ export async function forkSession(
   const seed = deps.buildSeed(request.sessionId, resolved.events, resolved.atSeq)
   let injected: { readonly seq: SessionTreeSeq; readonly chars: number } | undefined
   let child: { readonly sessionId: SessionTreeSessionId }
+  const first = resolved.abandoned[0]?.seq ?? resolved.atSeq
+  const last = resolved.abandoned.at(-1)?.seq ?? resolved.atSeq
   try {
     child = await deps.createChild({
       parentSessionId: request.sessionId,
@@ -205,7 +215,14 @@ export async function forkSession(
       setup:
         plan.status === 'ready'
           ? (created) => {
-              injected = { seq: deps.injectSummary(created, plan.text), chars: plan.text.length }
+              injected = {
+                seq: deps.injectSummary(created, plan.text, {
+                  fromSessionId: request.sessionId,
+                  fromSeq: first,
+                  toSeq: last,
+                }),
+                chars: plan.text.length,
+              }
             }
           : undefined,
     })

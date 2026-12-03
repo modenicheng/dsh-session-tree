@@ -1,15 +1,20 @@
 /**
- * `ctx.sessionTree` — the tree's data model and nothing else.
+ * `ctx.sessionTree` — the tree's data model plus its persistence glue.
  *
  * Responsibilities (ADR 0001, ADR 0002):
- * - hold the in-memory edge and label tables, hydrated from storage on
- *   activation and maintained from header facts as sessions appear;
+ * - hold the in-memory edge and label tables, hydrated from the `session_tree`
+ *   storage domain on start (`./store.ts`) and maintained from header facts as
+ *   sessions appear;
  * - answer structural questions (`tree`, `lineage`, `children`, `labels`);
- * - validate label writes and announce them as events.
+ * - validate label writes and announce them as events;
+ * - adopt lineage from `ctx.sessionPersistence` headers and the Host's
+ *   `api-session/added` event, and write recorded edges and labels through to
+ *   the storage domain behind the caller (write-behind; a failed write logs a
+ *   warning and never breaks the registry).
  *
- * It performs no I/O, creates no agents, calls no model, and writes no session
- * log. The storage provider and the controller are separate packages that
- * listen to this one.
+ * It creates no agents, calls no model, and writes no session log. The fork
+ * controller and the Client panel are separate packages that listen to this
+ * one.
  */
 
 import Schema from '@deepseek-ai/schemastery'
@@ -33,6 +38,7 @@ import type {
   SessionTreeSessionId,
   SessionTreeSeq,
 } from './types.ts'
+import { SessionTreeStore } from './store.ts'
 
 export const name = 'session-tree'
 
@@ -117,10 +123,26 @@ declare module '@deepseek-ai/cordis' {
       this: Context,
       payload: { sessionId: SessionTreeSessionId; seq: SessionTreeSeq; name: string | undefined },
     ): void
+    /**
+     * The Host added a session to its live list. Declared here because the
+     * emitter (`@deepseek-ai/dsh-api-session-controller`) is not a dependency
+     * of this package; the payload mirrors the two fields of the controller's
+     * richer `SessionSummary` this service reads.
+     */
+    'api-session/added'(
+      this: Context,
+      summary: {
+        readonly sessionId: SessionTreeSessionId
+        readonly parentSessionId?: SessionTreeSessionId
+      },
+    ): void
   }
 }
 
 export class SessionTreeService extends Service {
+  /** Read by the Loader off the default-export class to validate the row's config. */
+  static Config = Config
+
   private readonly edges = new Map<SessionTreeSessionId, StoredEdge>()
   private readonly labelTable = new Map<
     SessionTreeSessionId,
@@ -128,6 +150,8 @@ export class SessionTreeService extends Service {
   >()
   private readonly known = new Set<SessionTreeSessionId>()
   private readonly createdAt = new Map<SessionTreeSessionId, number>()
+  /** The store behind `record()`/`setLabel()` writes; absent without the domain. */
+  private store: SessionTreeStore | undefined
 
   constructor(
     ctx: Context,
@@ -135,6 +159,74 @@ export class SessionTreeService extends Service {
     public readonly config: Config,
   ) {
     super(ctx, 'sessionTree')
+  }
+
+  // --------------------------------------------------------------- lifecycle
+
+  /**
+   * Activation: restore from the `session_tree` domain, adopt the facts the
+   * stored session headers carry, then keep following the Host. A stored edge
+   * always wins over a bare header, so hydrate runs before adoption. Every
+   * listener is registered inside `ctx.effect` so unload tears it down.
+   */
+  async start(): Promise<void> {
+    if (this.ctx.get('storageDomain') !== undefined) {
+      this.store = await SessionTreeStore.open(this.ctx)
+      this.hydrate(this.store.edges(), this.store.labels())
+    }
+    const persistence = this.ctx.get('sessionPersistence')
+    if (persistence !== undefined) {
+      for (const snapshot of await persistence.list()) {
+        this.adopt({
+          sessionId: snapshot.header.id,
+          parentSessionId: snapshot.header.parentSession,
+          createdAt: snapshot.header.createdAt,
+          isSeeded: snapshot.header.isSeeded,
+        })
+      }
+    }
+    this.ctx.effect(() => {
+      const disposers = [
+        this.ctx.on('api-session/added', (summary) => {
+          this.adopt({ sessionId: summary.sessionId, parentSessionId: summary.parentSessionId })
+        }),
+        this.ctx.on('session-tree/recorded', ({ sessionId, edge }) => {
+          this.persist(this.store?.putEdge({ ...edge, sessionId }), `edge ${sessionId}`)
+        }),
+        this.ctx.on('session-tree/labelled', ({ sessionId, seq, name }) => {
+          if (name === undefined) {
+            this.persist(this.store?.deleteLabel(sessionId, seq), `label ${sessionId}#${seq}`)
+            return
+          }
+          const createdAt = this.labelAt(sessionId, seq)?.createdAt ?? Date.now()
+          this.persist(
+            this.store?.putLabel({ sessionId, seq, name, createdAt }),
+            `label ${sessionId}#${seq}`,
+          )
+        }),
+      ]
+      return () => {
+        for (const dispose of disposers) dispose()
+      }
+    })
+  }
+
+  /** Deactivation: release the domain. Listeners die with the owning fiber. */
+  async stop(): Promise<void> {
+    const store = this.store
+    this.store = undefined
+    await store?.close()
+  }
+
+  /**
+   * Fire-and-forget one store write, behind the caller that already updated
+   * memory. A failure logs a warning; the registry keeps working.
+   */
+  private persist(operation: Promise<unknown> | undefined, what: string): void {
+    operation?.catch((error: unknown) => {
+      const detail = error instanceof Error ? error.message : String(error)
+      this.ctx.logger.warn('session-tree: failed to persist %s: %s', what, detail)
+    })
   }
 
   // ---------------------------------------------------------------- structure
@@ -316,6 +408,8 @@ export {
   ForkError,
 } from './fork-flow.ts'
 export type { ForkDependencies, ForkErrorCode, ResolvedFork, SummaryPlan } from './fork-flow.ts'
+export { SESSION_TREE_DOMAIN, SessionTreeStore } from './store.ts'
+export type { StoredEdgeRecord, StoredLabel } from './store.ts'
 export * from './boundary.ts'
 export * from './graph.ts'
 export type * from './types.ts'

@@ -22,6 +22,8 @@ export interface EventLike {
   readonly type: string
   /** Event payload; shape depends on `type`. */
   readonly data?: unknown
+  /** Model-visible text, already projected by the caller; what a summary reads. */
+  readonly text?: string
 }
 
 /** Read the `turn` field a turn-scoped event carries, when it has one. */
