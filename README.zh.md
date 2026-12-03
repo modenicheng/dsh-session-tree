@@ -37,7 +37,7 @@ dsh plugin --profile web add @modenicheng/dsh-session-tree-bundle
 | 包                                        | 角色                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------- |
 | `@modenicheng/dsh-session-tree`           | 服务定义：树注册表、边界计算、`session_tree` 存储域，以及唯一的分叉流程 |
-| `@modenicheng/dsh-session-tree-fork`      | 控制器：`session.tree.*` Remote 方法、后续内容策略、配置                |
+| `@modenicheng/dsh-session-tree-fork`      | 控制器：`sessionTree.*` Remote 方法、后续内容策略、配置                 |
 | `@modenicheng/dsh-branch-summary-llm`     | 摘要 Provider（`ctx.branchSummary`）                                    |
 | `@modenicheng/dsh-command-session-tree`   | `/tree`、`/rewind`、`/checkpoint`                                       |
 | `@modenicheng/dsh-client-ui-session-tree` | Web 面板、面包屑、分叉对话框                                            |
@@ -52,11 +52,19 @@ pnpm install
 pnpm run check        # lint + format + typecheck + build + coverage + pack-check
 ```
 
-`docs/unverified.md` 列出了本仓库尚未证实的 harness 事实，动手前先读。发布流程（含 npm 对全新包名要求的唯一一次手工 bootstrap）见 `docs/releasing.md`。
+装进 DSH 并验证激活（本机，需要 DSH 0.2.2-rc.5 的安装路径）：
+
+```sh
+pnpm run build
+DSH_ENTRY=<dsh>/lib/bin.js DSH_HOME=$PWD/.smoke-home pnpm run smoke:install
+DSH_ENTRY=<dsh>/lib/bin.js DSH_HOME=$PWD/.smoke-home pnpm run smoke:activation
+```
+
+`docs/unverified.md` 列出了本仓库尚未证实的 harness 事实，动手前先读；已核实的项连同证据记录在 `docs/spikes/`。发布流程（含 npm 对全新包名要求的唯一一次手工 bootstrap）见 `docs/releasing.md`。
 
 ## 状态
 
-**开发中，尚未发布。** 各包可以构建、通过类型检查与单元测试；把 bundle 装进 profile 尚未在运行中的 DSH 上验证。[PRD.md](PRD.md) 是代码引用的需求编号来源，`docs/compat-matrix.md` 记录在哪些环境上验证过什么。
+**开发中，尚未发布。** 2026-12-03 在 Windows + DSH 0.2.2-rc.5 上完成了端到端验证：bundle 以 tarball 形式装进 web 模板 profile，profile 在进程内启动到就绪，`ctx.sessionTree` / `ctx.sessionTreeFork` / `ctx.branchSummary` 全部激活，`/tree` `/rewind` `/checkpoint` 注册成功，各行的 Config 默认值被 Loader 正确物化（见 [`docs/spikes/w0-2026-12-03.md`](docs/spikes/w0-2026-12-03.md)）。尚未验证的部分：Client 面板在浏览器中的实际渲染、三 OS 的 CI 矩阵、以及需要真实模型的摘要路径。[PRD.md](PRD.md) 是代码引用的需求编号来源，`docs/compat-matrix.md` 记录在哪些环境上验证过什么。
 
 ## 许可证
 

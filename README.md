@@ -50,7 +50,7 @@ Full behavior, configuration and limitations:
 | Package                                   | Role                                                                                                                 |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `@modenicheng/dsh-session-tree`           | Service definition: the tree registry, boundary arithmetic, the `session_tree` storage domain, and the one fork path |
-| `@modenicheng/dsh-session-tree-fork`      | Controller: the `session.tree.*` Remote methods, tail policy, configuration                                          |
+| `@modenicheng/dsh-session-tree-fork`      | Controller: the `sessionTree.*` Remote methods, tail policy, configuration                                           |
 | `@modenicheng/dsh-branch-summary-llm`     | Summarizer provider (`ctx.branchSummary`)                                                                            |
 | `@modenicheng/dsh-command-session-tree`   | `/tree`, `/rewind`, `/checkpoint`                                                                                    |
 | `@modenicheng/dsh-client-ui-session-tree` | Web panel, breadcrumb, branch dialog                                                                                 |
@@ -66,16 +66,32 @@ pnpm install
 pnpm run check        # lint + format + typecheck + build + coverage + pack-check
 ```
 
+Install into DSH and verify activation (local; needs a DSH 0.2.2-rc.5 install):
+
+```sh
+pnpm run build
+DSH_ENTRY=<dsh>/lib/bin.js DSH_HOME=$PWD/.smoke-home pnpm run smoke:install
+DSH_ENTRY=<dsh>/lib/bin.js DSH_HOME=$PWD/.smoke-home pnpm run smoke:activation
+```
+
 `docs/unverified.md` is the list of harness facts this repository does not yet
-prove; read it before assuming a behavior. `docs/releasing.md` covers publishing
-and the one manual bootstrap npm requires for a brand-new package name.
+prove; read it before assuming a behavior. Settled items live, with their
+evidence, in `docs/spikes/`. `docs/releasing.md` covers publishing and the one
+manual bootstrap npm requires for a brand-new package name.
 
 ## Status
 
-**Work in progress, nothing released yet.** The packages build, type-check, and
-pass their unit tests; installing the bundle into a profile has not been verified
-against a running DSH. [PRD.md](PRD.md) holds the requirement numbers the code
-cites, and `docs/compat-matrix.md` records what has been verified where.
+**Work in progress, nothing released yet.** On 2026-12-03 the end-to-end path
+was verified on Windows against DSH 0.2.2-rc.5: the bundle installed from its
+tarball into a web-template profile, that profile booted in-process to ready,
+`ctx.sessionTree`, `ctx.sessionTreeFork` and `ctx.branchSummary` were live,
+`/tree`, `/rewind` and `/checkpoint` were registered, and every row's Config
+defaults were materialized (see
+[docs/spikes/w0-2026-12-03.md](docs/spikes/w0-2026-12-03.md)). Not yet
+verified: the Client panel rendering in a browser, the three-OS CI matrix, and
+the summarizer path against a real model. [PRD.md](PRD.md) holds the
+requirement numbers the code cites, and `docs/compat-matrix.md` records what has
+been verified where.
 
 ## License
 
