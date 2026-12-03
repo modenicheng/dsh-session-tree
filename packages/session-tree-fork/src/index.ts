@@ -530,8 +530,12 @@ export class SessionTreeForkService extends TypertRemoteService {
     await this.registry.setLabel(request.sessionId, request.seq, request.name)
   }
 
-  /** What the dialog opens with. */
-  async defaults(_request: SessionWireRequest): Promise<ForkDefaults> {
+  /** What the dialog opens with. The parameter is named `request` like every
+   * other endpoint: the Gateway's source-mode parser uses the parameter NAME
+   * as the wire field, so `_request` would have made the Client send a field
+   * the descriptor rejects ("args do not match the descriptor's field set"). */
+  async defaults(request: SessionWireRequest): Promise<ForkDefaults> {
+    void request
     const summary = this.ctx.get('branchSummary') as SummaryProvider | undefined
     const candidates =
       summary?.candidates === undefined

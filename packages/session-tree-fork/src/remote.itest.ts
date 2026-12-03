@@ -57,12 +57,33 @@ describe('SessionTreeForkService as a Remote owner', () => {
   })
 
   it('keeps `signal` as the trailing parameter of fork so the Gateway fills its cancellation slot', () => {
-    // The Gateway parses parameter names from the built source; `fork.length`
-    // is the cheapest proof that the method still takes the trailing slot.
     expect(SessionTreeForkService.prototype.fork.length).toBe(2)
     const prototype = SessionTreeForkService.prototype as unknown as Record<string, unknown>
     for (const name of ['tree', 'lineage', 'labels', 'setLabel'] as const) {
       expect(prototype[name]).toBeTypeOf('function')
+    }
+  })
+
+  it('names every wire parameter `request`, which is the wire field the Client schema mirrors', () => {
+    // The Gateway's source-mode parser reads parameter NAMES off
+    // `Function.prototype.toString` and matches the wire args against that set
+    // exactly. A `_request` here once made the Client send a field the
+    // descriptor rejected ("args do not match the descriptor's field set").
+    const parameterNames = (method: unknown): readonly string[] => {
+      const source = Function.prototype.toString.call(method)
+      const open = source.indexOf('(')
+      const close = source.indexOf(')', open)
+      return source
+        .slice(open + 1, close)
+        .split(',')
+        .map((part) => part.trim().split(/[:?=]/)[0]?.trim() ?? '')
+        .filter((part) => part !== '')
+    }
+    const prototype = SessionTreeForkService.prototype as unknown as Record<string, unknown>
+    for (const name of ['fork', 'tree', 'lineage', 'labels', 'setLabel', 'defaults'] as const) {
+      const names = parameterNames(prototype[name])
+      expect(names[0], name).toBe('request')
+      expect(names.slice(1), name).toEqual(name === 'fork' ? ['signal'] : [])
     }
   })
 })
