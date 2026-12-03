@@ -28,12 +28,12 @@
     "compaction": "▣ compaction @seq {seq} (shadowed {nodes} nodes)",
     "branchSummary": "▤ branch summary ({by}) @seq {seq}"
   },
-  "header": {
-    "rewind": "Rewind last turn",
+  "turn": {
+    "rewind": "Rewind to this turn",
     "rewindDisabled": {
       "running": "Wait for the running turn to finish.",
-      "noTurn": "No completed prompt to rewind to yet.",
-      "branched": "A branch already exists at the latest turn."
+      "noPrompt": "This turn has no prompt to rewind to.",
+      "branched": "A branch already exists at this turn."
     }
   }
 }

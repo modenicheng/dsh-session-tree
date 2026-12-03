@@ -40,16 +40,16 @@ export type SessionTimelineKey =
   | 'view.compaction'
   | 'view.branchSummary'
   | 'view.labelCount'
-  | 'header.rewind'
-  | 'header.rewindDisabled.running'
-  | 'header.rewindDisabled.noTurn'
-  | 'header.rewindDisabled.branched'
+  | 'turn.rewind'
+  | 'turn.rewindDisabled.running'
+  | 'turn.rewindDisabled.noPrompt'
+  | 'turn.rewindDisabled.branched'
   | 'toast.labelSaved'
   | 'toast.labelFailed'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
-    /** Session timeline View and header rewind action copy. */
+    /** Session timeline View and per-turn rewind action copy. */
     sessionTimeline: SessionTimelineKey
   }
 }

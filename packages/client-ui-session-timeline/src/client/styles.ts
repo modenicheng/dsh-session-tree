@@ -32,6 +32,42 @@ export const styles = {
     padding: '2px 8px',
     cursor: 'not-allowed',
   } satisfies CSSProperties,
+  // The per-turn rewind action sits under a turn beside the Chat view's own
+  // icon row, so it borrows that row's grammar: a small, borderless icon
+  // button with a hover fill, right-aligned, instead of a full-width pill.
+  turnActionRow: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    marginTop: 2,
+  } satisfies CSSProperties,
+  turnActionButton: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    border: 'none',
+    background: 'transparent',
+    color: 'inherit',
+    opacity: 0.55,
+    borderRadius: 6,
+    padding: '3px 7px',
+    fontSize: 12,
+    cursor: 'pointer',
+  } satisfies CSSProperties,
+  turnActionButtonDisabled: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 5,
+    border: 'none',
+    background: 'transparent',
+    color: 'inherit',
+    opacity: 0.25,
+    borderRadius: 6,
+    padding: '3px 7px',
+    fontSize: 12,
+    cursor: 'not-allowed',
+  } satisfies CSSProperties,
+  turnActionGlyph: { width: 13, height: 13, flexShrink: 0 } satisfies CSSProperties,
   turn: {
     border: '1px solid color-mix(in srgb, currentColor 15%, transparent)',
     borderRadius: 8,

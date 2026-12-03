@@ -10,8 +10,9 @@
  * 2. the `sessionTimeline` conversation View (the tab beside 对话/轨迹),
  *    wrapped in `ctx.slots.inject` so the registration waits for the seat's
  *    declaration like every other View plugin does;
- * 3. one `conversation.session.header.actions` entry: the「回退上一轮」
- *    button whose dialog portals to `document.body`.
+ * 3. one `conversation.chat.turnTail` entry per turn: the「回退到这一轮」
+ *    button rendered under the turn's action row (where the user is looking),
+ *    whose dialog portals to `document.body`.
  *
  * The `sessionTree` Remote namespace is mounted by the sibling tree panel
  * plugin (`dsh.client.inject` names it, so its module loads first); this
@@ -35,7 +36,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import { sessionTreeApiOf } from '../api.ts'
 import { dictionaries, NS } from './locales.ts'
 import { SessionTimelineView } from './timeline-view.tsx'
-import { HeaderRewindAction } from './header-action.tsx'
+import { TurnRewindAction } from './turn-action.tsx'
 
 /** The conversation View's registry id. */
 export const VIEW_ID = 'session-timeline'
@@ -43,9 +44,9 @@ export const VIEW_ID = 'session-timeline'
 /** Render order beside the built-in Views (对话/轨迹 precede). */
 export const VIEW_ORDER = 45
 
-/** The header action's registry id and order in the actions band. */
-export const HEADER_ACTION_ID = 'session-timeline-rewind'
-export const HEADER_ACTION_ORDER = 15
+/** The per-turn rewind action's registry id and order in the turn-tail list. */
+export const TURN_ACTION_ID = 'session-timeline-rewind'
+export const TURN_ACTION_ORDER = 15
 
 /** Services required on the browser. The `sessionTree` remote namespace is
  * mounted by the sibling tree plugin (listed first in `dsh.client.inject`, so
@@ -98,19 +99,19 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     )
     inner.effect(
       () =>
-        inner.slots.inject('conversation.session.header.actions', () =>
+        inner.slots.inject('conversation.chat.turnTail', () =>
           inner.slots.register(
             {
-              name: 'conversation.session.header.actions',
-              id: HEADER_ACTION_ID,
-              order: HEADER_ACTION_ORDER,
+              name: 'conversation.chat.turnTail',
+              id: TURN_ACTION_ID,
+              order: TURN_ACTION_ORDER,
               locale: NS,
               inject: injected,
             },
-            HeaderRewindAction,
+            TurnRewindAction,
           ),
         ),
-      'client-ui-session-timeline: header rewind action',
+      'client-ui-session-timeline: turn rewind action',
     )
   })
   try {
