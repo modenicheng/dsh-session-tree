@@ -86,6 +86,25 @@ function dsh(argv) {
   return run(process.execPath, [dshEntry, ...argv])
 }
 
+/**
+ * Extract a `.tgz` with the platform's `tar`. Two portability traps: Git Bash's
+ * GNU tar (GitHub's Windows runners) reads `D:\...` as `host:path` unless given
+ * `--force-local`, and Windows' built-in bsdtar rejects that very flag. Forward
+ * slashes help both; the flag is added only when `tar` is GNU.
+ */
+let tarIsGnu
+function extractTarball(tarball, into) {
+  if (tarIsGnu === undefined) {
+    try {
+      tarIsGnu = /\bGNU tar\b/.test(run('tar', ['--version']))
+    } catch {
+      tarIsGnu = false
+    }
+  }
+  const fwd = (p) => p.replace(/\\/g, '/')
+  run('tar', ['-xzf', fwd(tarball), '-C', fwd(into), ...(tarIsGnu ? ['--force-local'] : [])])
+}
+
 const packagesRoot = join(repoRoot, 'packages')
 const packageDirs = readdirSync(packagesRoot)
   .map((name) => join(packagesRoot, name))
@@ -145,7 +164,7 @@ if (mode === 'links') {
     }
     const unpack = join(packDir, 'unpacked', manifest.name.replace(/[^a-z0-9]+/gi, '-'))
     mkdirSync(unpack, { recursive: true })
-    run('tar', ['-xzf', tarball, '-C', unpack])
+    extractTarball(tarball, unpack)
     packed.set(manifest.name, { dir: join(unpack, 'package'), tarball })
   }
   for (const entry of packed.values()) {
