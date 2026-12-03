@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session tree tools",
+    "description": "Model tools over the session tree: session_tree, session_checkpoint and session_compact — the agent creates branches, it never switches its own session."
+  }
+}

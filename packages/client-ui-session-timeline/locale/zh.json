@@ -1,0 +1,39 @@
+{
+  "view": {
+    "title": "时间线",
+    "loading": "正在加载时间线…",
+    "empty": "还没有轮次。第一轮完成后时间线会出现。",
+    "refresh": "刷新",
+    "noProjection": "当前 profile 未注册 sessionTimeline 投影。",
+    "noRemote": "未安装会话树面板：标签与回退功能不可用。",
+    "turn": {
+      "open": "进行中",
+      "results": "工具结果 ~{chars} 字符",
+      "tokens": "≈{tokens} token",
+      "promptMissing": "（未记录提示词）"
+    },
+    "rewind": "回退到这一轮",
+    "rewindDisabled": {
+      "running": "这一轮仍在运行。",
+      "branched": "这一轮已经有分支存在。",
+      "noPrompt": "无可重做：该分段没有记录提示词。"
+    },
+    "label": {
+      "add": "+ 标签",
+      "placeHolder": "检查点名称",
+      "save": "保存",
+      "cancel": "取消",
+      "clear": "清除标签"
+    },
+    "compaction": "▣ 压缩 @seq {seq}（遮蔽 {nodes} 个节点）",
+    "branchSummary": "▤ 分支摘要（{by}）@seq {seq}"
+  },
+  "header": {
+    "rewind": "回退上一轮",
+    "rewindDisabled": {
+      "running": "请等待当前轮次结束。",
+      "noTurn": "还没有可回退的已完成的提示词。",
+      "branched": "最新一轮已经有分支存在。"
+    }
+  }
+}

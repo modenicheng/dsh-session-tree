@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session timeline",
+    "description": "The sessionTimeline projection: turns, compactions, branch summaries and tool-result volume folded from the session log."
+  }
+}

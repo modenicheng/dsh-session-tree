@@ -9,7 +9,11 @@
       "@modenicheng/dsh-branch-summary-llm",
       "@modenicheng/dsh-command-session-tree",
       "@modenicheng/dsh-client-ui-session-tree",
-      "@modenicheng/dsh-session-tree-bundle"
+      "@modenicheng/dsh-session-tree-bundle",
+      "@modenicheng/dsh-session-tree-projection",
+      "@modenicheng/dsh-tool-session-tree",
+      "@modenicheng/dsh-tool-session-timeline",
+      "@modenicheng/dsh-client-ui-session-timeline"
     ]
   ],
   "linked": [],

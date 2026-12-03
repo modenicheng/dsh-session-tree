@@ -29,6 +29,38 @@
     - id: command-session-tree
       name: '@modenicheng/dsh-command-session-tree'
 
+    # T6: the sessionTimeline projection unit. Every other M2 row reads its
+    # wire value; removing this row makes the tools and the timeline tab say
+    # so instead of failing.
+    - id: session-tree-projection
+      name: '@modenicheng/dsh-session-tree-projection'
+      config:
+        # Fixed chars/4 token estimates on turn segments; approximations only.
+        estimateTokens: false
+
+    # T7: session_tree / session_checkpoint / session_compact. The agent can
+    # CREATE branches but never switches its own session; starting the child
+    # with start+prompt is a deployment decision.
+    - id: tool-session-tree
+      name: '@modenicheng/dsh-tool-session-tree'
+      config:
+        allowStart: false
+        rateLimitPerTurn: 3
+
+    # T11: session_timeline — structure from the projection, expand to recover
+    # compacted or pruned originals.
+    - id: tool-session-timeline
+      name: '@modenicheng/dsh-tool-session-timeline'
+      config:
+        maxSegments: 80
+        showToolNames: true
+        estimateTokens: false
+
+    # T10: the timeline conversation View with per-turn rewind buttons and the
+    # header「回退上一轮」action.
+    - id: client-ui-session-timeline
+      name: '@modenicheng/dsh-client-ui-session-timeline'
+
     # The sidebar panel, the header breadcrumb and the branch dialog.
     - id: client-ui-session-tree
       name: '@modenicheng/dsh-client-ui-session-tree'

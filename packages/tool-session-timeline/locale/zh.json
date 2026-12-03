@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "会话时间线工具",
+    "description": "session_timeline 模型工具：一眼看全会话结构，用 expand 找回被压缩或剪枝遮蔽的原文。"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@modenicheng/dsh-tool-session-tree",
+  "version": "0.0.0",
+  "description": "Model tools over the session tree: session_tree, session_checkpoint and session_compact (the agent creates branches; it never switches its own session)",
+  "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/tool-session-tree#readme",
+  "bugs": {
+    "url": "https://github.com/modenicheng/dsh-session-tree/issues"
+  },
+  "license": "MIT",
+  "author": "modenicheng",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/modenicheng/dsh-session-tree.git",
+    "directory": "packages/tool-session-tree"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/*.d.ts",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --project unit --root ../.."
+  },
+  "dependencies": {
+    "@modenicheng/dsh-session-tree": "workspace:*",
+    "@modenicheng/dsh-session-tree-fork": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-agent": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5",
+    "@deepseek-ai/schemastery": "~3.19.0",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-agent": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-tools": "0.2.2-rc.5"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=24"
+  }
+}

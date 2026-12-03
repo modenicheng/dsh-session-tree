@@ -45,10 +45,14 @@
   },
   "dependencies": {
     "@modenicheng/dsh-branch-summary-llm": "workspace:*",
+    "@modenicheng/dsh-client-ui-session-timeline": "workspace:*",
     "@modenicheng/dsh-client-ui-session-tree": "workspace:*",
     "@modenicheng/dsh-command-session-tree": "workspace:*",
     "@modenicheng/dsh-session-tree": "workspace:*",
-    "@modenicheng/dsh-session-tree-fork": "workspace:*"
+    "@modenicheng/dsh-session-tree-fork": "workspace:*",
+    "@modenicheng/dsh-session-tree-projection": "workspace:*",
+    "@modenicheng/dsh-tool-session-timeline": "workspace:*",
+    "@modenicheng/dsh-tool-session-tree": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",

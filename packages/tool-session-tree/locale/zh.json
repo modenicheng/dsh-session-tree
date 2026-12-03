@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "会话树工具",
+    "description": "会话树上的模型工具：session_tree、session_checkpoint 与 session_compact——agent 只能创建分支，不能切换自己的会话。"
+  }
+}

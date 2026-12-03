@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session timeline tool",
+    "description": "The session_timeline model tool: one look at the conversation's structure, with expand to recover compacted or pruned originals."
+  }
+}

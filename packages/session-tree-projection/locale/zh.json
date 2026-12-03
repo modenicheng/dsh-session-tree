@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "会话时间线",
+    "description": "sessionTimeline 投影：从会话日志折叠出轮次、压缩、分支摘要与工具结果体量。"
+  }
+}

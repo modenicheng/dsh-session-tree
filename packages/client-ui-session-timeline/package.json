@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@modenicheng/dsh-client-ui-session-timeline",
+  "version": "0.0.0",
+  "description": "Web Client timeline View: the sessionTimeline wire value as one tab, with per-turn rewind buttons and label editing",
+  "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/client-ui-session-timeline#readme",
+  "bugs": {
+    "url": "https://github.com/modenicheng/dsh-session-tree/issues"
+  },
+  "license": "MIT",
+  "author": "modenicheng",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/modenicheng/dsh-session-tree.git",
+    "directory": "packages/client-ui-session-timeline"
+  },
+  "files": [
+    "locale/*.json",
+    "lib/index.js",
+    "lib/*.d.ts",
+    "lib/client.js",
+    "lib/client.*.js",
+    "lib/**/*.js.map",
+    "src"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/client.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --project unit --root ../..",
+    "watch": "tsdown --watch"
+  },
+  "dependencies": {
+    "@modenicheng/dsh-client-ui-session-tree": "workspace:*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-api-gateway": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-api-session-controller": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-locale": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-store": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-session": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-slots": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-client-ui-workspace": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-session-projection": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5",
+    "@modenicheng/dsh-session-tree": "workspace:*",
+    "@modenicheng/dsh-session-tree-projection": "workspace:*",
+    "@types/react": "catalog:",
+    "typescript": "^7.0.2"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.5"
+  },
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0",
+    "node": ">=24"
+  },
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "external": [
+        "react",
+        "react-dom",
+        "react-dom/client",
+        "zod"
+      ],
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-workspace",
+        "@modenicheng/dsh-client-ui-session-tree"
+      ]
+    }
+  }
+}

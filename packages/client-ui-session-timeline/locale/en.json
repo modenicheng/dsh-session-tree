@@ -1,0 +1,39 @@
+{
+  "view": {
+    "title": "Timeline",
+    "loading": "Loading timeline…",
+    "empty": "No turns yet. The timeline appears after the first turn completes.",
+    "refresh": "Refresh",
+    "noProjection": "The sessionTimeline projection is not registered in this profile.",
+    "noRemote": "The session tree panel is not installed: labels and rewind are unavailable.",
+    "turn": {
+      "open": "open",
+      "results": "~{chars} chars of tool results",
+      "tokens": "≈{tokens} tok",
+      "promptMissing": "(no prompt recorded)"
+    },
+    "rewind": "Rewind to here",
+    "rewindDisabled": {
+      "running": "This turn is still running.",
+      "branched": "A branch already exists at this turn.",
+      "noPrompt": "Nothing to redo: no prompt recorded in this segment."
+    },
+    "label": {
+      "add": "+ label",
+      "placeHolder": "checkpoint name",
+      "save": "Save",
+      "cancel": "Cancel",
+      "clear": "Clear label"
+    },
+    "compaction": "▣ compaction @seq {seq} (shadowed {nodes} nodes)",
+    "branchSummary": "▤ branch summary ({by}) @seq {seq}"
+  },
+  "header": {
+    "rewind": "Rewind last turn",
+    "rewindDisabled": {
+      "running": "Wait for the running turn to finish.",
+      "noTurn": "No completed prompt to rewind to yet.",
+      "branched": "A branch already exists at the latest turn."
+    }
+  }
+}
