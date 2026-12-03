@@ -3,6 +3,7 @@
     "title": "会话树",
     "loading": "正在加载分支…",
     "empty": "还没有分支。从任意消息分叉即可开始一棵树。",
+    "refresh": "刷新",
     "orphan": "来源已删除",
     "reason": {
       "user-fork": "分支",

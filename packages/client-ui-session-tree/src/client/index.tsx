@@ -1,65 +1,100 @@
 /**
  * The browser half of the session-tree Client plugin.
  *
- * Registration shape (see ADR 0005): the module table calls this file's factory
- * once, with `require` bound to the host's module table. The factory must stay
- * free of side effects; everything is registered through `apply`, which the
- * harness owns and disposes as an effect.
+ * The module table calls this file's factory once (`require` bound to the
+ * host table), and the Loader materializes it into a Cordis plugin whose
+ * `apply` registers everything the plugin owns, each piece inside
+ * `ctx.effect` so unloading withdraws it exactly:
  *
- * The concrete slot ids and their props are recorded in ADR 0005 once the
- * installed `dsh-client-ui-sidebar-right` and `dsh-client-ui-conversation`
- * sources are read (`docs/unverified.md` U9). Until then this module registers
- * the pieces it owns and renders nothing into a slot it has not verified.
+ * 1. the `sessionTree` Remote contribution (ADR 0006), mounted with
+ *    `ctx.remote.$mount` — after this resolves, `ctx.remote.sessionTree.*`
+ *    is live and typed through the merge in `src/remote.ts`;
+ * 2. the dictionaries under this plugin's namespace;
+ * 3. the tab type in `ctx.sidebarRightTabs` (page kind `session-tree`, one
+ *    guide entry box);
+ * 4. the body keyed under the definition `id` in the
+ *    `sidebar.right.pane.tab` seat, wrapped in `ctx.slots.inject` so the
+ *    registration waits for the seat's declaration like every other tab
+ *    plugin does.
  */
 
-import { SessionTreePanel } from './panel.tsx'
-import type { RemoteClient } from '../remote.ts'
+import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-api-gateway/client'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type {} from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { SidebarRightTabDefinition } from '@deepseek-ai/dsh-client-ui-sidebar-right/client'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 
-/** What the module table passes to the factory. */
-export interface ModuleTable {
-  (id: 'react' | 'react-dom' | (string & {})): unknown
-}
+import { SESSION_TREE_REMOTE_INFO, sessionTreeApi } from '../remote.ts'
+import { dictionaries, NS } from './locales.ts'
+import { SessionTreePanel, type SessionTreeInjected } from './panel.tsx'
 
-export interface ClientContext {
-  readonly remote: RemoteClient
-  /** The harness slot service; a slot renders this plugin's components. */
-  readonly slots: {
-    inject(owner: string, register: () => () => void): void
-    register(
-      slot: { readonly name: string; readonly id: string; readonly order?: number },
-      component: unknown,
-    ): () => void
-  }
-  readonly locale: {
-    t(key: string): string
-  }
-  effect(fn: () => (() => void) | void): () => void
-}
+/** This implementation's identity in the tab system, and the body's key. */
+export const TAB_ID = '@modenicheng/dsh-client-ui-session-tree'
 
-/**
- * Build the plugin module. Exported so tests can call it with a fake table and
- * a fake slot service instead of a real browser.
- */
-export interface ClientPlugin {
-  readonly inject: readonly string[]
-  readonly apply: (ctx: ClientContext) => void
-}
+/** Page kind the tab opens by; `ctx.sidebarRight.openTab(TAB_KIND)`. */
+export const TAB_KIND = 'session-tree'
 
-export function createPlugin(table: ModuleTable): ClientPlugin {
-  const React = table('react') as typeof window.React
+/** Services required on the browser. */
+export const inject = [
+  'remote',
+  'sidebarRightTabs',
+  'sidebarRight',
+  'slots',
+  'locale',
+  'uiWorkspace',
+]
+
+/** The tab type's registry definition; thunked copy re-reads on every use. */
+export function sessionTreeTabDefinition(t: TranslateNS<typeof NS>): SidebarRightTabDefinition {
   return {
-    inject: ['slots', 'remote', 'locale'],
-    apply(ctx) {
-      ctx.effect(() => {
-        const dispose = ctx.slots.register(
-          { name: 'sidebar.right.panel', id: 'session-tree', order: 50 },
-          () => React.createElement(SessionTreePanel, { ctx }),
-        )
-        return dispose
-      })
-    },
+    id: TAB_ID,
+    kind: TAB_KIND,
+    title: () => t('panel.title'),
+    guide: [
+      {
+        id: 'session-tree',
+        order: 90,
+        title: () => t('panel.title'),
+        description: () => t('panel.empty'),
+      },
+    ],
   }
 }
 
-/** The id this plugin registers its factory under (the package name). */
-export const moduleId = '@modenicheng/dsh-client-ui-session-tree'
+/** Mount the contribution, then register the tab type and its body. */
+export async function apply(ctx: Context): Promise<void> {
+  const t = ctx.locale.bind(NS)
+  ctx.effect(() => ctx.locale.register(NS, dictionaries), 'client-ui-session-tree: dictionaries')
+
+  const disposeRemote = await ctx.remote.$mount(SESSION_TREE_REMOTE_INFO)
+  ctx.effect(
+    () => () => {
+      void disposeRemote()
+    },
+    'client-ui-session-tree: sessionTree remote contribution',
+  )
+
+  const injected = (): SessionTreeInjected => ({
+    api: sessionTreeApi(ctx.remote),
+    openSession: (target) => ctx.uiWorkspace.openSession(target),
+  })
+
+  ctx.effect(
+    () => ctx.sidebarRightTabs.register(sessionTreeTabDefinition(t)),
+    'client-ui-session-tree: tab type',
+  )
+  ctx.effect(
+    () =>
+      ctx.slots.inject('sidebar.right.pane.tab', () =>
+        ctx.slots.register(
+          { name: 'sidebar.right.pane.tab', key: TAB_ID, locale: NS, inject: injected },
+          SessionTreePanel,
+        ),
+      ),
+    'client-ui-session-tree: panel body',
+  )
+}

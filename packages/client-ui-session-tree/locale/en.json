@@ -3,6 +3,7 @@
     "title": "Session tree",
     "loading": "Loading branches…",
     "empty": "No branches yet. Branch from any message to start a tree.",
+    "refresh": "Refresh",
     "orphan": "source deleted",
     "reason": {
       "user-fork": "branched",
