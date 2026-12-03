@@ -1,8 +1,8 @@
+import type { ReactNode } from 'react'
+
 // React comes from the host module table at runtime, never from a package import
 // (a bundled second React breaks hooks). The table installs `React` on the page
 // before any Client module evaluates.
-import type { ReactNode } from 'react'
-
 const React = window.React
 
 /** The stylesheet as one string; kept out of the component for readability. */
