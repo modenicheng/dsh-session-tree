@@ -5,3 +5,4 @@
 *.ico binary
 *.woff2 binary
 *.tgz binary
+package.json text eol=lf
