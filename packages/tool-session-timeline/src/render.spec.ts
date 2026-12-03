@@ -158,15 +158,23 @@ describe('callIdOf / eventText / formatChars', () => {
     expect(callIdOf({ seq: 3, type: 'user/message', data: {} })).toBeUndefined()
   })
 
-  it('joins text blocks and ignores the rest', () => {
+  it('joins text blocks and ignores the rest, reading each event at its own depth', () => {
+    // A wrapped assistant/tool event carries its message under `message`;
+    // a user/message event's data is the UserMessage itself.
     expect(
-      eventText({
+      eventText('tool/result', {
         message: {
           content: [{ type: 'text', text: 'a' }, { type: 'image' }, { type: 'text', text: 'b' }],
         },
       }),
     ).toBe('a\nb')
-    expect(eventText({ turn: 1 })).toBe('')
+    expect(
+      eventText('user/message', { role: 'user', content: [{ type: 'text', text: '你好' }] }),
+    ).toBe('你好')
+    expect(eventText('user/message', { message: { content: [{ type: 'text', text: 'x' }] } })).toBe(
+      '',
+    )
+    expect(eventText('assistant/message', { turn: 1 })).toBe('')
   })
 
   it('formats chars like the spec examples', () => {

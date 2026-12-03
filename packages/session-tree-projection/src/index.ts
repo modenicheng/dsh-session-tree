@@ -91,7 +91,10 @@ export class SessionTreeProjectionService extends Service {
         viewSchema: timelineViewSchema,
         view: (state) => timelineViewOf(state, options),
       },
-      stateVersion: 1,
+      // 2: the fold reads a `user/message` event's blocks at `data.content`
+      // (v1 looked under `data.message.content` and recorded no prompt). A
+      // cached row from v1 is discarded on the mismatch and folded again.
+      stateVersion: 2,
     }
     this.handle = await this.ctx.sessionProjections.register(definition)
   }

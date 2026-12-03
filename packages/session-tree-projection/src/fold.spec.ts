@@ -22,10 +22,15 @@ function event(seq: number, type: string, data: unknown): TimelineEvent {
 const turnStart = (seq: number, turn: number): TimelineEvent => event(seq, 'turn/start', { turn })
 const turnEnd = (seq: number, turn: number): TimelineEvent =>
   event(seq, 'turn/end', { turn, reason: 'end-turn' })
+/** A `user/message` event's `data` IS the `UserMessage` (`SessionEventMap`):
+ * `id`, `role`, `content`, `source` at the top level, with no `message` wrapper.
+ * The other message events wrap theirs; see `messageText` in `fold.ts`. */
 const userMessage = (seq: number, text: string, source?: unknown): TimelineEvent =>
   event(seq, 'user/message', {
-    message: { content: [{ type: 'text', text }] },
-    ...(source === undefined ? {} : { source }),
+    id: `msg-${seq}`,
+    role: 'user',
+    content: [{ type: 'text', text }],
+    source: source ?? { kind: 'user' },
   })
 const assistantMessage = (seq: number, text: string): TimelineEvent =>
   event(seq, 'assistant/message', {
@@ -138,6 +143,19 @@ describe('turn folding', () => {
     const segment = view.segments[0]
     expect(segment?.kind === 'turn' && segment.userTextHead?.length).toBe(USER_TEXT_HEAD_CHARS)
     expect(segment?.kind === 'turn' && segment.userTextHead?.endsWith('…')).toBe(true)
+  })
+
+  it('reads the prompt from a real user/message event, whose data is the UserMessage itself', () => {
+    // Regression: the fold first looked for `data.message.content`, which only
+    // the wrapped assistant/tool events have, so every turn rendered as
+    // "(prompt not recorded)" against a live session. The fixture above is the
+    // real `SessionEventMap['user/message']` shape.
+    const view = viewOf(fold([turnStart(0, 1), userMessage(1, '你好')]))
+    expect(view.segments[0]).toMatchObject({
+      kind: 'turn',
+      userMessageSeq: 1,
+      userTextHead: '你好',
+    })
   })
 
   it('records callId → seq for later expansion', () => {

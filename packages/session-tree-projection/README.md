@@ -31,5 +31,5 @@ itself (FR-L4).
 - A compaction that ran inside an open turn nests: the turn's
   `[fromSeq, toSeq]` log range encloses the compaction marker's. Segments are
   always in ascending `fromSeq` order.
-- The projection state is plain JSON and carries `stateVersion: 1`; the
+- The projection state is plain JSON and carries `stateVersion: 2`; the
   persisted projection cache seeds folds from it after schema validation.

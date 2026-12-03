@@ -25,5 +25,5 @@ snapshot/observation 读面取 wire 值，绝不自己折叠事件（FR-L4）。
 - 对折叠不读取的事件，`apply` 返回**同一个状态引用**——投影驱动的零开销契约。
 - 发生在开放轮次内部的压缩是嵌套的：turn 分段的 `[fromSeq, toSeq]` 日志区间
   包住压缩标记。分段列表始终按 `fromSeq` 升序。
-- 投影状态是纯 JSON，`stateVersion: 1`；持久化投影缓存经 schema 校验后用它
+- 投影状态是纯 JSON，`stateVersion: 2`；持久化投影缓存经 schema 校验后用它
   作为折叠种子。

@@ -360,9 +360,20 @@ function readTurnNumber(event: TimelineEvent): number | undefined {
   return typeof turn === 'number' ? turn : undefined
 }
 
-/** Model-visible text of a message event: its text content blocks joined. */
+/**
+ * Model-visible text of a message event: its text content blocks joined.
+ *
+ * The three message events carry their message at different depths in
+ * `data` (`dsh-session` `SessionEventMap`): a `user/message` event's `data`
+ * IS the `UserMessage`, so its blocks are at `data.content`; an
+ * `assistant/message` or `tool/result` event wraps the message beside
+ * `turn`/`step`, so the blocks are at `data.message.content`. Reading the
+ * wrong one returns no text — which is how the first timeline showed
+ * "(prompt not recorded)" for every turn.
+ */
 function messageText(event: TimelineEvent): string {
-  const content = (event.data as { message?: { content?: unknown } } | undefined)?.message?.content
+  const data = event.data as { content?: unknown; message?: { content?: unknown } } | undefined
+  const content = event.type === 'user/message' ? data?.content : data?.message?.content
   if (!Array.isArray(content)) return ''
   let text = ''
   for (const block of content) {

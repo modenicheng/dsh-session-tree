@@ -111,7 +111,7 @@ function segmentLine(segment: SessionTimelineSegment, verbose: boolean): string 
 export function renderExpandedEvent(event: ExpandedEvent, toolName?: string): string {
   const name = toolName === undefined ? '' : ` (${toolName})`
   const header = `original event seq ${String(event.seq)} — ${event.type}${name}`
-  const text = eventText(event.data)
+  const text = eventText(event.type, event.data)
   if (text === '') return `${header}\n(no text content; see the structured event in the log)`
   return `${header}\n${text}`
 }
@@ -124,9 +124,15 @@ export function callIdOf(event: ExpandedEvent): string | undefined {
   return undefined
 }
 
-/** Model-visible text of a logged message event. */
-export function eventText(data: unknown): string {
-  const content = (data as { message?: { content?: unknown } } | undefined)?.message?.content
+/**
+ * Model-visible text of a logged message event. Where the blocks live depends
+ * on the event (`dsh-session` `SessionEventMap`): a `user/message` event's
+ * `data` is the `UserMessage` itself (`data.content`); `assistant/message`
+ * and `tool/result` wrap theirs beside `turn`/`step` (`data.message.content`).
+ */
+export function eventText(type: string, data: unknown): string {
+  const record = data as { content?: unknown; message?: { content?: unknown } } | undefined
+  const content = type === 'user/message' ? record?.content : record?.message?.content
   if (!Array.isArray(content)) return ''
   let text = ''
   for (const block of content) {
