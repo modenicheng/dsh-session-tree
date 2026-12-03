@@ -47,11 +47,16 @@ export const VIEW_ORDER = 45
 export const HEADER_ACTION_ID = 'session-timeline-rewind'
 export const HEADER_ACTION_ORDER = 15
 
-/** Services required on the browser. */
+/** Services required on the browser. The `sessionTree` remote namespace is
+ * mounted by the sibling tree plugin (listed first in `dsh.client.inject`, so
+ * its apply has run); it is injected in a child scope below, not declared here,
+ * because a namespace another plugin mounted is not visible to this plugin's
+ * root-level `inject` and the View tab never appeared. */
 export const inject = ['remote', 'slots', 'locale', 'uiWorkspace']
 
-/** Mount the dictionaries and register both seats. */
-export async function apply(ctx: Context): Promise<void> {
+/** Register both seats inside a scope that can read the sibling's namespace;
+ * the returned disposer tears that scope down. */
+export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const t = ctx.locale.bind(NS)
   ctx.effect(
     () => ctx.locale.register(NS, dictionaries),
@@ -62,43 +67,59 @@ export async function apply(ctx: Context): Promise<void> {
   // dictionaries the tree panel plugin registered when its module loaded.
   const dialogT = ctx.locale.bind('sessionTree') as TranslateNS<'sessionTree'>
 
-  const injected = () => ({
-    treeApi: sessionTreeApiOf(ctx.remote),
-    dialogT,
-    openSession: (target: SessionId) => ctx.uiWorkspace.openSession(target),
+  // The sibling mounted `remote.sessionTree` before this apply ran (module
+  // order). Read it inside `ctx.inject([...])` — the service key of a Remote
+  // namespace is `remote.<name>` — and bind the facade there: a slot body runs
+  // in a derived context that cannot read a nested remote namespace itself.
+  const ui = ctx.inject(['remote.sessionTree'], (inner: Context) => {
+    const treeApi = sessionTreeApiOf(inner.remote)
+    const openSession = (sessionId: SessionId): void => inner.uiWorkspace.openSession(sessionId)
+    const injected = () => ({
+      treeApi,
+      dialogT,
+      openSession,
+    })
+    inner.effect(
+      () =>
+        inner.slots.inject('conversation.view', () =>
+          inner.slots.register(
+            {
+              name: 'conversation.view',
+              id: VIEW_ID,
+              order: VIEW_ORDER,
+              locale: NS,
+              label: () => t('view.title'),
+              inject: injected,
+            },
+            SessionTimelineView,
+          ),
+        ),
+      'client-ui-session-timeline: timeline view',
+    )
+    inner.effect(
+      () =>
+        inner.slots.inject('conversation.session.header.actions', () =>
+          inner.slots.register(
+            {
+              name: 'conversation.session.header.actions',
+              id: HEADER_ACTION_ID,
+              order: HEADER_ACTION_ORDER,
+              locale: NS,
+              inject: injected,
+            },
+            HeaderRewindAction,
+          ),
+        ),
+      'client-ui-session-timeline: header rewind action',
+    )
   })
-
-  ctx.effect(
-    () =>
-      ctx.slots.inject('conversation.view', () =>
-        ctx.slots.register(
-          {
-            name: 'conversation.view',
-            id: VIEW_ID,
-            order: VIEW_ORDER,
-            locale: NS,
-            label: () => t('view.title'),
-            inject: injected,
-          },
-          SessionTimelineView,
-        ),
-      ),
-    'client-ui-session-timeline: timeline view',
-  )
-  ctx.effect(
-    () =>
-      ctx.slots.inject('conversation.session.header.actions', () =>
-        ctx.slots.register(
-          {
-            name: 'conversation.session.header.actions',
-            id: HEADER_ACTION_ID,
-            order: HEADER_ACTION_ORDER,
-            locale: NS,
-            inject: injected,
-          },
-          HeaderRewindAction,
-        ),
-      ),
-    'client-ui-session-timeline: header rewind action',
-  )
+  try {
+    await ui
+  } catch (error) {
+    await ui.dispose()
+    throw error
+  }
+  return async () => {
+    await ui.dispose()
+  }
 }
