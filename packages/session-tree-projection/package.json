@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@modenicheng/dsh-session-tree-projection",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The sessionTimeline projection: turns, compactions, branch summaries and tool-result volume folded from the session log",
   "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/session-tree-projection#readme",
   "bugs": {

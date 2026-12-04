@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@modenicheng/dsh-client-ui-session-tree",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Web Client for the session tree: sidebar panel, header breadcrumb and the branch dialog",
   "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/client-ui-session-tree#readme",
   "bugs": {
