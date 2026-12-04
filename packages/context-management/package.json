@@ -1,6 +1,6 @@
 {
   "name": "@modenicheng/dsh-context-management",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Checkpoint, prune and compact the active DSH context",
   "license": "MIT",
   "repository": {

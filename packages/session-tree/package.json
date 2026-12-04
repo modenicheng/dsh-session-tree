@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@modenicheng/dsh-session-tree",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Tree-shaped session history: the ctx.sessionTree registry, boundary arithmetic and the session_tree storage domain",
   "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/session-tree#readme",
   "bugs": {

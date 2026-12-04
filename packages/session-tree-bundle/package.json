@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@modenicheng/dsh-session-tree-bundle",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Tree-shaped session history for DeepSeek Harness: branch from any message, keep or discard the abandoned tail, and walk the branches.",
   "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/session-tree-bundle#readme",
   "bugs": {

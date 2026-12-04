@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@modenicheng/dsh-branch-summary-llm",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ctx.branchSummary: compresses the abandoned tail of a branch into one injected message",
   "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/branch-summary-llm#readme",
   "bugs": {

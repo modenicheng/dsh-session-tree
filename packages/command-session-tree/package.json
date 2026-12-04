@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@modenicheng/dsh-command-session-tree",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Human commands for the session tree: /tree, /rewind and /checkpoint",
   "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/command-session-tree#readme",
   "bugs": {

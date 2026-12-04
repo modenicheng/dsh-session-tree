@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@modenicheng/dsh-tool-session-timeline",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "The session_timeline model tool: one look at the conversation's structure, with expand to recover pruned or compacted originals",
   "homepage": "https://github.com/modenicheng/dsh-session-tree/tree/main/packages/tool-session-timeline#readme",
   "bugs": {
