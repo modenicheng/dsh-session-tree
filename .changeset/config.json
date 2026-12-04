@@ -13,7 +13,8 @@
       "@modenicheng/dsh-session-tree-projection",
       "@modenicheng/dsh-tool-session-tree",
       "@modenicheng/dsh-tool-session-timeline",
-      "@modenicheng/dsh-client-ui-session-timeline"
+      "@modenicheng/dsh-client-ui-session-timeline",
+      "@modenicheng/dsh-context-management"
     ]
   ],
   "linked": [],

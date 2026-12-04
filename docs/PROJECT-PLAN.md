@@ -10,6 +10,15 @@
 
 ---
 
+## 当前上下文管理方案
+
+`dsh-session-tree-bundle` 加载 `dsh-context-management`。后端以本机 Pi 1.7.0、`pi-context` 2.3.0 和 `pi-context-prune` 3.2.1 的工作流为参考。本文其余部分保留原先两个仓库的规划，Repo B 的提前剪枝阈值属于 `dsh-compaction-plus`。
+
+- 上下文检查、里程碑和原文检索由 `/context`、`context_timeline`、`context_checkpoint` 和 `context_tree_query` 提供。
+- 默认在 `context_checkpoint` 之后摘要同一用户轮次内已完成的工具输出。触发方式、批次、摘要路由、用量与因体积跳过的结果按会话保存。`/pruner` 和 `/context` 提供文本交互。
+- `context_compact` 使用模型主动提供的交接摘要，在当前步骤全部结束后更新当前会话，并由正常的下一步模型请求续跑。事件日志保存原文，只有模型上下文采用替换节点。
+- DSH 预设的原生 `compaction-basic` 提供 `/compact`、窗口压力压缩与溢出重试，沿用 DSH 的窗口预算和近期尾部保留策略。旧 `session_compact` 仍用于创建子会话。
+
 ## 0. 已确定的决策（输入）
 
 | #   | 决策                                                                      | 对规划的影响                                                                                                                                                                                                                                                                               |

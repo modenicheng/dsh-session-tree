@@ -18,6 +18,25 @@ it at any time.
 | Right sidebar   | **Session tree** panel: roots, branches, last activity, labels                                                             |
 | Commands        | `/tree`, `/rewind [n] [summarize\|discard]`, `/checkpoint <name>`                                                          |
 
+## Managing model context
+
+`/context` reports estimated token usage, context-window capacity, and context composition. `/context timeline` lists prompts, checkpoints, and compactions. The model can use `context_timeline` with `verbose` to find archived replies and tool results, and `expandSeq` to read a specific event.
+
+By default, `context_checkpoint` summarizes batches of completed text tool results. A batch is replaced only when the summary and its recall references shrink the active context. The original output is available through `context_tree_query` using its `t<seq>` reference.
+
+| Command                            | Behavior                                                                                                                               |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `/pruner status`                   | Show the trigger, pending batches, and summary token usage                                                                             |
+| `/pruner on` / `/pruner off`       | Toggle tool pruning for this session                                                                                                   |
+| `/pruner now`                      | Summarize pending results while the agent is idle                                                                                      |
+| `/pruner prune-on <mode>`          | Choose `on-context-tag`, `agent-message`, `every-turn`, `on-demand`, or `agentic-auto`. The last mode exposes the `context_prune` tool |
+| `/pruner batching <mode>`          | Batch by user turn (`agent-message`) or model step (`turn`)                                                                            |
+| `/pruner model <provider>/<model>` | Pin the summarizer. Use `default` to follow the current model                                                                          |
+| `/pruner thinking <effort>`        | Set the reasoning effort for a pinned summarizer                                                                                       |
+| `/pruner tree`                     | Show batch summaries and their recall references                                                                                       |
+
+`context_compact` uses an agent-written handoff to replace active context after a named checkpoint, `@seq`, or `root`. The same session continues after the requesting tool step has finished. The optional `backupCheckpoint` names the pre-compaction position. `/compact` uses the preset's native summarizer, and `session_compact` creates a child session. Automatic pressure compaction and overflow recovery follow the DSH preset's `compaction-basic` policy.
+
 ## Branching
 
 Two boundaries, both computed from the message you act on:

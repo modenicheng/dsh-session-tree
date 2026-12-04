@@ -29,6 +29,13 @@ dsh plugin --profile web add @modenicheng/dsh-session-tree-bundle
 
 摘要模型默认与源会话一致；对话框可以为这一次单独指定，bundle 配置也可以为所有分支固定。
 
+### 上下文管理
+
+- `/context` 查看模型上下文的估计用量和构成。`/context timeline` 查看提示词、检查点和压缩记录。
+- 默认由模型调用 `context_checkpoint` 标记阶段时批量摘要已完成的工具输出。`/pruner now` 手动剪枝，`/pruner status` 查看待处理批次和摘要用量。模型可用 `context_tree_query` 按 `t<seq>` 读取原文。
+- `context_compact` 用模型提供的交接摘要替换检查点之后的活动上下文，并在同一个会话自动继续。目标也可用 `root`。`/compact` 调用 DSH 的原生摘要，`session_compact` 通过会话树创建子会话。
+- 自动压缩由当前 Agent 预设的 DSH `compaction-basic` 负责，包含窗口压力触发和服务商返回窗口溢出时的压缩重试。阈值和近期保留量沿用 DSH 预设。
+
 完整行为、配置与限制见
 [packages/session-tree-bundle/docs/DETAIL.zh.md](packages/session-tree-bundle/docs/DETAIL.zh.md)。
 
@@ -40,10 +47,11 @@ dsh plugin --profile web add @modenicheng/dsh-session-tree-bundle
 | `@modenicheng/dsh-session-tree-fork`      | 控制器：`sessionTree.*` Remote 方法、后续内容策略、配置                 |
 | `@modenicheng/dsh-branch-summary-llm`     | 摘要 Provider（`ctx.branchSummary`）                                    |
 | `@modenicheng/dsh-command-session-tree`   | `/tree`、`/rewind`、`/checkpoint`                                       |
+| `@modenicheng/dsh-context-management`     | 上下文用量、检查点、批量剪枝、同会话交接及原文查询                      |
 | `@modenicheng/dsh-client-ui-session-tree` | Web 面板、面包屑、分叉对话框                                            |
 | `@modenicheng/dsh-session-tree-bundle`    | 用户唯一安装的配置层                                                    |
 
-为什么是这六个包而不是规划里的十一个、以及将来如何拆：见 [`docs/PACKAGE-MAP.md`](docs/PACKAGE-MAP.md)。
+会话树的包划分见 [`docs/PACKAGE-MAP.md`](docs/PACKAGE-MAP.md)。
 
 ## 开发
 

@@ -16,6 +16,25 @@
 | 右侧栏   | **会话树**面板：根、分支、最近活动、标签                                                        |
 | 命令     | `/tree`、`/rewind [n] [summarize\|discard]`、`/checkpoint <名称>`                               |
 
+## 管理模型上下文
+
+`/context` 显示估计 token 用量、窗口大小和上下文构成。`/context timeline` 显示提示词、检查点和压缩。模型可用 `context_timeline` 的 `verbose` 模式定位已归档的回复与工具输出，用 `expandSeq` 阅读指定事件。
+
+默认在 `context_checkpoint` 之后，对已完成步骤中的纯文本工具结果按用户轮次分批摘要。只有摘要和检索提示合计能缩小活动上下文时，才应用剪枝。`context_tree_query` 可以按 `t<seq>` 恢复原文。
+
+| 命令                               | 行为                                                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `/pruner status`                   | 查看触发模式、待处理批次和摘要 token 用量                                                                                     |
+| `/pruner on` / `/pruner off`       | 开关该会话的工具剪枝                                                                                                          |
+| `/pruner now`                      | 在空闲时摘要待处理工具结果                                                                                                    |
+| `/pruner prune-on <mode>`          | 选用 `on-context-tag`、`agent-message`、`every-turn`、`on-demand` 或 `agentic-auto`。最后一种模式提供模型工具 `context_prune` |
+| `/pruner batching <mode>`          | 按用户轮次（`agent-message`）或单个模型步骤（`turn`）分批                                                                     |
+| `/pruner model <provider>/<model>` | 固定摘要模型。用 `default` 恢复跟随当前模型                                                                                   |
+| `/pruner thinking <effort>`        | 为固定摘要模型选择推理强度                                                                                                    |
+| `/pruner tree`                     | 查看工具批次摘要与原文引用                                                                                                    |
+
+`context_compact` 用交接摘要替换命名检查点、`@seq` 或 `root` 之后的活动上下文。在请求这一操作的工具步骤完成后，同一会话会自动继续。`backupCheckpoint` 可给压缩前的位置加标签。`/compact` 是 DSH 预设的原生摘要命令，`session_compact` 通过会话树创建子会话。窗口压力压缩和溢出重试使用 DSH 预设的 `compaction-basic` 策略。
+
 ## 分叉
 
 两个边界都由你操作的那条消息推出：

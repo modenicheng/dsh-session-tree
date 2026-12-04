@@ -25,6 +25,7 @@ import { pathToFileURL } from 'node:url'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createRequire } from 'node:module'
+import { runContextProbe } from './context-probe.mjs'
 
 const dshEntry = process.env.DSH_ENTRY
 if (!dshEntry || !existsSync(dshEntry)) {
@@ -116,6 +117,11 @@ try {
     'session_checkpoint',
     'session_compact',
     'session_timeline',
+    'context_checkpoint',
+    'context_timeline',
+    'context_compact',
+    'context_tree_query',
+    'context_prune',
   ]) {
     let definition
     try {
@@ -152,6 +158,8 @@ try {
       timelineToolRow?.config?.estimateTokens === false,
     JSON.stringify(timelineToolRow?.config),
   )
+  await runContextProbe(ctx, requireFromDsh)
+  check('context checkpoint, pruning and handoff reached the next real AgentLoop requests', true)
 } catch (error) {
   failures.push(`boot threw: ${error?.stack ?? error}`)
   console.error(error?.stack ?? error)

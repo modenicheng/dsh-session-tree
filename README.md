@@ -42,6 +42,13 @@ The summarizer runs on the source conversation's own model by default; the
 dialog can pin another one for a single branch, and the bundle config can pin it
 for every branch.
 
+### Context management
+
+- `/context` reports estimated model context usage and composition. `/context timeline` lists prompts, checkpoints, and compactions.
+- `context_checkpoint` triggers tool-result summarization at milestones by default. Use `/pruner now` to prune manually and `/pruner status` to see pending batches and summary usage. The agent can recover an original result with `context_tree_query` and its `t<seq>` reference.
+- `context_compact` applies the agent's handoff summary after a checkpoint, or from `root`, and continues in the same session. `/compact` invokes native DSH summarization. `session_compact` creates a child session in the session tree.
+- The active DSH preset's `compaction-basic` handles automatic compaction under context pressure and retries after a provider context overflow. Its threshold and recent-history retention follow the DSH preset.
+
 Full behavior, configuration and limitations:
 [packages/session-tree-bundle/docs/DETAIL.md](packages/session-tree-bundle/docs/DETAIL.md).
 
@@ -53,11 +60,11 @@ Full behavior, configuration and limitations:
 | `@modenicheng/dsh-session-tree-fork`      | Controller: the `sessionTree.*` Remote methods, tail policy, configuration                                           |
 | `@modenicheng/dsh-branch-summary-llm`     | Summarizer provider (`ctx.branchSummary`)                                                                            |
 | `@modenicheng/dsh-command-session-tree`   | `/tree`, `/rewind`, `/checkpoint`                                                                                    |
+| `@modenicheng/dsh-context-management`     | Context usage, checkpoints, tool pruning, same-session handoff, and original-result recall                           |
 | `@modenicheng/dsh-client-ui-session-tree` | Web panel, breadcrumb, branch dialog                                                                                 |
 | `@modenicheng/dsh-session-tree-bundle`    | The layer a user installs                                                                                            |
 
-[`docs/PACKAGE-MAP.md`](docs/PACKAGE-MAP.md) explains why these six and not the
-eleven the plan lists, and what would split them.
+[`docs/PACKAGE-MAP.md`](docs/PACKAGE-MAP.md) describes the session-tree packages.
 
 ## Develop
 

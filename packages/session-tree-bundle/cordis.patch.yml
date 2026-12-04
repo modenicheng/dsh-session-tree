@@ -29,6 +29,12 @@
     - id: command-session-tree
       name: '@modenicheng/dsh-command-session-tree'
 
+    - id: context-management
+      name: '@modenicheng/dsh-context-management'
+      config:
+        pruneOn: on-context-tag
+        batching: agent-message
+
     # T6: the sessionTimeline projection unit. Every other M2 row reads its
     # wire value; removing this row makes the tools and the timeline tab say
     # so instead of failing.
